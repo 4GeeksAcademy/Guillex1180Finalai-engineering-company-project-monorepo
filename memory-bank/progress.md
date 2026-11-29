@@ -167,3 +167,20 @@
 - ⚠️ `outbound_order_created` refleja el movimiento outbound disponible en la API; no acredita picking/despacho formal ni un ciclo completo de órdenes.
 - ✅ Suite backend completa tras los últimos cambios: `pytest -q` (37 passed, 4 subtests passed); suite dirigida de auth HTTP: 11 passed; test de seed: 1 passed. Solo aparece advertencia deprecada Starlette/httpx preexistente.
 - ✅ Diagnósticos de editor y validación de errores sin errores en modelos, esquema, router, migración, outbox y pruebas agregadas.
+
+## HITO 22 — Proceso nocturno de telemetría
+
+- ✅ Modelo `job_runs` separado de los registros internos del ETL, estados con restricción de base de datos, índice de idempotencia por `(job_name, target_date)` y lock distribuido mediante índice único parcial para `processing`.
+- ✅ Servicio de control de estados con claim atómico condicional, finalización, detección de duplicados completados y detección del lock activo.
+- ✅ `scripts/nightly_export.py` resuelve ayer UTC o `TARGET_DATE`, exporta CSV de forma atómica y por lotes, conserva snapshots existentes y lanza el pipeline en un subprocess aislado.
+- ✅ Rango del pipeline semanal corregido a lunes UTC hasta el día posterior al objetivo (week-to-date); verifica código de salida y JSON del CLI.
+- ✅ Scheduler dedicado en Docker Compose, independiente del contenedor FastAPI; por defecto ejecuta a las 02:15 UTC, configurable mediante `NIGHTLY_EXPORT_HOUR_UTC` y `NIGHTLY_EXPORT_MINUTE_UTC`.
+- ✅ Pruebas de fecha, exportación, idempotencia, fallo/reintento, concurrencia y claim tardío del lock, persistencia fallida del estado terminal, interrupción SIGTERM, respuesta JSON de error del pipeline y cálculo del scheduler.
+- ✅ Documentación de operación, volúmenes y manejo manual seguro de locks abandonados.
+- ✅ Compatibilidad del índice GIN corregida: `telemetry_events.tags` ahora usa `JSONB` en PostgreSQL y conserva JSON en SQLite; bootstrap convierte columnas PostgreSQL antiguas `json` a `jsonb` antes de crear el índice.
+- ⚠️ Una terminación abrupta del host/proceso no permite ejecutar cleanup; el operador debe verificar que no siga vivo el worker antes de cambiar manualmente un `processing` abandonado a `failed`. No se implementa TTL que pudiera solapar procesos legítimos.
+- ⚠️ El servicio Compose local comparte SQLite/volumen con backend. `docker compose config --quiet` valida, pero no se pudo confirmar el arranque local en esta sesión: el daemon/build quedó sin servicios activos. Producción requiere base de datos compartida entre ambos contenedores y almacenamiento durable compartido para CSV. El scheduler se configura en Compose, pero no está habilitado en Railway.
+- ✅ `pytest -q tests/test_nightly_export.py`: 12 passed, 4 warnings deprecados del adaptador datetime SQLite. Validación `SECRET_KEY=local-dev-only docker compose config --quiet`: exit 0. Diagnósticos Pylance sin errores en script, scheduler, modelo de job y pruebas.
+- ⚠️ `tests/test_reporting_pipeline.py` se intentó después de la corrección, pero la ejecución se interrumpió manualmente tras ~51 s dentro de Prefect; no se obtuvo una validación completa de esa suite. El tipo se verificó con SQLAlchemy (PostgreSQL compila `JSONB`; SQLite usa JSON) y `tests/test_nightly_export.py` pasa (12 tests).
+- ✅ Durante la revisión global, la suite nocturna detectó que su fixture dependía del orden de importación de otros tests: se registra `TelemetryRecord` explícitamente antes de `SQLModel.metadata.create_all`. Verificación aislada posterior: 12 passed.
+- ⚠️ Ejecución global de pytest no limpia: 80 passed y 4 subtests pasaron; 6 fallos y 12 errores, además fue necesario interrumpir un intento por la larga ejecución de Prefect. Se confirmó una incompatibilidad PostgreSQL en `services/reporting/pipeline_v2.py`: fechas enlazadas como `VARCHAR` se comparan con `timestamp with time zone`, y `created_at` se inserta como texto en `pipeline_run_log`. Requiere autorización antes de editar `services/*` según `AGENTS.md`.

@@ -56,6 +56,29 @@ services:
     networks:
       - trackflow-network
 
+  nightly-scheduler:
+    build:
+      context: ./services
+      dockerfile: Dockerfile
+      additional_contexts:
+        root: .
+    init: true
+    command: ["python", "scripts/nightly_scheduler.py"]
+    environment:
+      SUPABASE_DATABASE_URL: ""
+      INVENTORY_DATABASE_URL: sqlite:////data/trackflow_inventory.db
+      NIGHTLY_EXPORT_HOUR_UTC: ${NIGHTLY_EXPORT_HOUR_UTC:-2}
+      NIGHTLY_EXPORT_MINUTE_UTC: ${NIGHTLY_EXPORT_MINUTE_UTC:-15}
+      NIGHTLY_EXPORT_RAW_DIR: /data/raw
+    volumes:
+      - ./scripts:/app/scripts:ro
+      - trackflow_data:/data
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - trackflow-network
+
 networks:
   trackflow-network:
     name: trackflow-network
