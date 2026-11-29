@@ -36,8 +36,35 @@ export default defineRailway(() => {
     volumeMounts: { "/data": nightlyVolume },
   });
 
+  // Redis — message broker for Celery (HITO 23)
+  const redisService = service("Redis", {
+    image: "redis:8.2",
+    replicas: { "iad": 1 },
+  });
+
+  // Celery worker — async task execution (HITO 23)
+  const celeryWorkerVolume = volume("trackflow-celery-worker-volume", {
+    sizeMB: 500,
+    region: "iad",
+  });
+  const trackflowCeleryWorker = service("trackflow-celery-worker", {
+    build: { builder: "DOCKERFILE", dockerfilePath: "Dockerfile", buildEnvironment: "V3" },
+    start: "sh -c 'exec python -m celery -A services.celery_app worker --loglevel=info --concurrency=2'",
+    replicas: { "iad": 1 },
+    volumeMounts: { "/data": celeryWorkerVolume },
+  });
+
   return project("trackflow", {
     variables: { managed: false },
-    resources: [trackflowApi, trackflowApplication, trackflowNightlyScheduler, dataVolume, nightlyVolume],
+    resources: [
+      trackflowApi,
+      trackflowApplication,
+      trackflowNightlyScheduler,
+      redisService,
+      trackflowCeleryWorker,
+      dataVolume,
+      nightlyVolume,
+      celeryWorkerVolume,
+    ],
   });
 });
