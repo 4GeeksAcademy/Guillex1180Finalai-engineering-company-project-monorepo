@@ -4,7 +4,7 @@ RUN apk add --no-cache bash
 
 WORKDIR /workspace
 
-# Copy dependency files from repo root (docker build context = repo root)
+# Copy dependency files from the repository root build context.
 COPY uis/application/package.json uis/application/package-lock.json ./application/
 RUN npm --prefix application ci --no-audit --no-fund
 

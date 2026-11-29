@@ -10,6 +10,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field as PydanticField, field_validator, model_validator
 from sqlalchemy import Column, JSON
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, SQLModel
 
 SupplierCountry = Literal["USA", "Spain"]
@@ -403,5 +404,10 @@ class TelemetryRecord(SQLModel, table=True):
     message: str | None = Field(default=None, nullable=True)
     tags: dict = Field(
         default={},
-        sa_column=Column(JSON, nullable=False, default={}),
+        # PostgreSQL needs JSONB for the GIN index; SQLite keeps its native JSON.
+        sa_column=Column(
+            JSON().with_variant(JSONB(), "postgresql"),
+            nullable=False,
+            default={},
+        ),
     )

@@ -167,3 +167,22 @@
 - ⚠️ `outbound_order_created` refleja el movimiento outbound disponible en la API; no acredita picking/despacho formal ni un ciclo completo de órdenes.
 - ✅ Suite backend completa tras los últimos cambios: `pytest -q` (37 passed, 4 subtests passed); suite dirigida de auth HTTP: 11 passed; test de seed: 1 passed. Solo aparece advertencia deprecada Starlette/httpx preexistente.
 - ✅ Diagnósticos de editor y validación de errores sin errores en modelos, esquema, router, migración, outbox y pruebas agregadas.
+
+## HITO 22 — Proceso nocturno de telemetría
+
+- ✅ Modelo `job_runs` separado de los registros internos del ETL, estados con restricción de base de datos, índice de idempotencia por `(job_name, target_date)` y lock distribuido mediante índice único parcial para `processing`.
+- ✅ Servicio de control de estados con claim atómico condicional, finalización, detección de duplicados completados y detección del lock activo.
+- ✅ `scripts/nightly_export.py` resuelve ayer UTC o `TARGET_DATE`, exporta CSV de forma atómica y por lotes, conserva snapshots existentes y lanza el pipeline en un subprocess aislado.
+- ✅ Rango del pipeline semanal corregido a lunes UTC hasta el día posterior al objetivo (week-to-date); verifica código de salida y JSON del CLI.
+- ✅ Scheduler dedicado en Docker Compose, independiente del contenedor FastAPI; por defecto ejecuta a las 02:15 UTC, configurable mediante `NIGHTLY_EXPORT_HOUR_UTC` y `NIGHTLY_EXPORT_MINUTE_UTC`.
+- ✅ Pruebas de fecha, exportación, idempotencia, fallo/reintento, concurrencia y claim tardío del lock, persistencia fallida del estado terminal, interrupción SIGTERM, respuesta JSON de error del pipeline y cálculo del scheduler.
+- ✅ Documentación de operación, volúmenes y manejo manual seguro de locks abandonados.
+- ✅ Compatibilidad del índice GIN corregida: `telemetry_events.tags` ahora usa `JSONB` en PostgreSQL y conserva JSON en SQLite; bootstrap convierte columnas PostgreSQL antiguas `json` a `jsonb` antes de crear el índice.
+- ⚠️ Una terminación abrupta del host/proceso no permite ejecutar cleanup; el operador debe verificar que no siga vivo el worker antes de cambiar manualmente un `processing` abandonado a `failed`. No se implementa TTL que pudiera solapar procesos legítimos.
+- ✅ Compose local validado y levantado: backend, interfaces y scheduler están activos; `/health` responde 200 y `/login` responde 200 en los puertos de aplicación 3000 y backoffice 3001. Se corrigió el contexto de build de interfaces y su comando para invocar `start.sh` explícitamente con bash, ya que el entrypoint de Node lo intentaba parsear como JavaScript.
+- ⚠️ Producción requiere base de datos compartida entre API y scheduler y almacenamiento durable compartido para CSV. El scheduler está configurado en Compose, pero no está habilitado en Railway.
+- ✅ `pytest -q tests/test_nightly_export.py`: 12 passed, 4 warnings deprecados del adaptador datetime SQLite. Validación `SECRET_KEY=local-dev-only docker compose config --quiet`: exit 0. Diagnósticos Pylance sin errores en script, scheduler, modelo de job y pruebas.
+- ✅ Se corrigieron los binds de fechas/logs del ETL para PostgreSQL (`DateTime(timezone=True)` y datetimes UTC conscientes). Nuevas regresiones compilan contra dialecto PostgreSQL y validan normalización UTC.
+- ✅ Suite dirigida posterior a los fixes: `pytest -q tests/test_reporting_postgres_bindings.py tests/test_nightly_export.py`: 15 passed, 4 warnings deprecados del adaptador datetime SQLite. `tests/pipelines/test_pipeline.py` junto a regresiones: 12 passed, 1 warning informativo de logging Prefect.
+- ✅ Durante la revisión global, la suite nocturna detectó que su fixture dependía del orden de importación de otros tests: se registra `TelemetryRecord` explícitamente antes de `SQLModel.metadata.create_all`. Verificación aislada posterior: 12 passed.
+- ⚠️ Ejecución global anterior de pytest no limpia: 80 passed y 4 subtests pasaron; 6 fallos y 12 errores. Los problemas identificados de bindings PostgreSQL se corrigieron y cuentan con pruebas dirigidas, pero la suite global completa no se volvió a ejecutar.
