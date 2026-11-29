@@ -7,7 +7,7 @@ GET  /reporting/weekly-warehouse-client-performance
 GET  /reporting/pipeline-runs/latest
     Return status and metadata of the most recent pipeline run from ``pipeline_run_log``.
 POST /reporting/pipeline-runs
-    Trigger a manual pipeline run with an optional date range.
+    Enqueue an async Celery task that runs the ETL pipeline. Returns 202 with task_id.
 """
 
 from __future__ import annotations
@@ -22,14 +22,7 @@ from sqlmodel import Session
 
 from services.api.cache import response_cache
 from services.api.database import engine
-from services.reporting.pipeline_v2 import run_pipeline_flow
-from services.reporting.schemas import (
-    WeeklyPerformanceEntry,
-    WeeklyPerformanceResponse,
-    PipelineRunSummary,
-    PipelineRunResponse,
-    PipelineTriggerResponse,
-)
+from services.reporting.schemas import WeeklyPerformanceEntry
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -233,12 +226,12 @@ async def get_latest_pipeline_run() -> dict:
 
 
 # ---------------------------------------------------------------------------
-# POST /reporting/pipeline-runs
+# POST /reporting/pipeline-runs → ahora asíncrono (Celery)
 # ---------------------------------------------------------------------------
 
 
-@router.post("/pipeline-runs")
-async def trigger_pipeline(
+@router.post("/pipeline-runs", status_code=202)
+async def trigger_pipeline_async(
     start_date: str | None = Query(
         None,
         description="ISO-8601 start date (e.g. 2025-03-01). "
@@ -250,43 +243,24 @@ async def trigger_pipeline(
         "Default: now UTC.",
     ),
 ) -> dict:
-    """Manually trigger the Prefect ETL pipeline.
+    """Enqueue the reporting ETL pipeline as an async Celery task.
 
-    The pipeline reads business events from ``telemetry_events``,
-    aggregates KPIs by ``(warehouse, client_id, week_start)``,
-    and upserts into ``weekly_warehouse_client_performance``.
+    Returns immediately with ``202 Accepted`` and a ``task_id``.
+    The client can poll ``GET /tasks/{task_id}`` for status.
     """
     logger.info(
-        "Pipeline manually triggered (start=%s, end=%s)", start_date, end_date
+        "Enqueuing pipeline (start=%s, end=%s)", start_date, end_date
     )
+    from services.celery_app import run_reporting_pipeline
 
-    try:
-        summary = run_pipeline_flow(
-            start_date=start_date,
-            end_date=end_date,
-        )
-        # Invalidate caches
-        _invalidate_reporting_caches()
-        return {
-            "status": "success",
-            "message": "Pipeline executed successfully",
-            "pipeline": summary,
-        }
-    except Exception as exc:
-        logger.error("Pipeline execution failed: %s", exc, exc_info=True)
-        return {
-            "status": "error",
-            "message": f"Pipeline execution failed: {exc}",
-            "pipeline": {
-                "processed_events": 0,
-                "rows_written": 0,
-                "weeks": [],
-                "period": {
-                    "from": start_date,
-                    "to": end_date,
-                },
-            },
-        }
+    task = run_reporting_pipeline.delay(
+        start_date=start_date,
+        end_date=end_date,
+    )
+    logger.info(
+        "Pipeline enqueued task_id=%s", task.id,
+    )
+    return {"task_id": task.id}
 
 
 def _invalidate_reporting_caches() -> None:

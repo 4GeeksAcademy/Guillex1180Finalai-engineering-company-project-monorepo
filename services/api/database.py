@@ -66,6 +66,7 @@ def create_db_and_tables() -> None:
         PipelineRunLog,
         WeeklyWarehouseClientPerformance,
     )
+    from services.job_runner import JobRun  # noqa: F401
 
     _ensure_sku_columns()
     SQLModel.metadata.create_all(engine)
@@ -132,10 +133,34 @@ def _ensure_telemetry_indexes() -> None:
         return
     existing = {idx["name"]
                 for idx in inspector.get_indexes("telemetry_events")}
-    url = str(engine.url)
+    dialect = engine.dialect.name
+    if dialect == "postgresql":
+        # Older installations may have created tags as PostgreSQL ``json``.
+        # GIN has no default operator class for that type; normalize it to
+        # JSONB before attempting to create the index. The cast is lossless
+        # for valid JSON values.
+        tags_column = next(
+            (
+                column
+                for column in inspector.get_columns("telemetry_events")
+                if column["name"] == "tags"
+            ),
+            None,
+        )
+        if tags_column is not None and getattr(
+            tags_column["type"], "__visit_name__", ""
+        ).lower() == "json":
+            with engine.begin() as connection:
+                connection.execute(
+                    text(
+                        "ALTER TABLE telemetry_events "
+                        "ALTER COLUMN tags TYPE JSONB USING tags::jsonb"
+                    )
+                )
+
     with engine.begin() as connection:
         if "ix_telemetry_events_tags" not in existing:
-            if url.startswith("sqlite"):
+            if dialect == "sqlite":
                 connection.execute(
                     text(
                         "CREATE INDEX IF NOT EXISTS ix_telemetry_events_tags "

@@ -23,8 +23,21 @@ export default defineRailway(() => {
     replicas: { "iad": 1 },
   });
 
+  // Run exactly one scheduler process. Its CSV audit snapshots use a dedicated
+  // persistent volume because Railway volumes are service-scoped.
+  const nightlyVolume = volume("trackflow-nightly-volume", {
+    sizeMB: 500,
+    region: "iad",
+  });
+  const trackflowNightlyScheduler = service("trackflow-nightly-scheduler", {
+    build: { builder: "DOCKERFILE", dockerfilePath: "Dockerfile", buildEnvironment: "V3" },
+    start: "sh -c 'test -n \"$SUPABASE_DATABASE_URL\" || { echo \"SUPABASE_DATABASE_URL is required; refusing to run scheduler with local SQLite\"; exit 1; }; exec python scripts/nightly_scheduler.py'",
+    replicas: { "iad": 1 },
+    volumeMounts: { "/data": nightlyVolume },
+  });
+
   return project("trackflow", {
     variables: { managed: false },
-    resources: [trackflowApi, trackflowApplication, dataVolume],
+    resources: [trackflowApi, trackflowApplication, trackflowNightlyScheduler, dataVolume, nightlyVolume],
   });
 });
