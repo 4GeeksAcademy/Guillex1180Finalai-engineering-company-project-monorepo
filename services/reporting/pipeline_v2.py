@@ -44,7 +44,7 @@ from uuid import uuid4
 
 import pandas as pd
 from prefect import flow, task
-from sqlalchemy import text as sa_text
+from sqlalchemy import DateTime, bindparam, text as sa_text
 from sqlmodel import Session
 
 from services.api.database import engine, create_db_and_tables
@@ -72,6 +72,14 @@ _BUSINESS_EVENTS = (
     _EVT_STOCKOUT,
     _EVT_DISCREPANCY,
 )
+
+
+def _parse_utc_datetime(value: str) -> datetime:
+    """Parse an ISO-8601 bound and normalize it to an aware UTC datetime."""
+    parsed = datetime.fromisoformat(value)
+    if parsed.tzinfo is None:
+        return parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
 
 
 # ===================================================================
@@ -110,8 +118,8 @@ def extract_business_events(
           AND te.timestamp < :end_date
         ORDER BY te.timestamp
     """).bindparams(
-        start_date=start_date,
-        end_date=end_date,
+        bindparam("start_date", type_=DateTime(timezone=True)),
+        bindparam("end_date", type_=DateTime(timezone=True)),
         ev_inbound=_EVT_INBOUND,
         ev_outbound=_EVT_OUTBOUND,
         ev_stockout=_EVT_STOCKOUT,
@@ -119,7 +127,14 @@ def extract_business_events(
     )
 
     with engine.connect() as conn:
-        df = pd.read_sql(sql, conn)
+        df = pd.read_sql(
+            sql,
+            conn,
+            params={
+                "start_date": _parse_utc_datetime(start_date),
+                "end_date": _parse_utc_datetime(end_date),
+            },
+        )
 
     if df.empty:
         logger.info("No business events found in period")
@@ -415,6 +430,9 @@ def log_pipeline_run(
                  :records_processed, :status, :error_message, :details,
                  :created_at)
         """).bindparams(
+            bindparam("start_time", type_=DateTime(timezone=True)),
+            bindparam("end_time", type_=DateTime(timezone=True)),
+            bindparam("created_at", type_=DateTime(timezone=True)),
             id=str(uuid4()),
             pipeline_name="weekly_warehouse_client_performance",
             start_time=start_time,
@@ -423,7 +441,7 @@ def log_pipeline_run(
             status=status,
             error_message=error_message,
             details=json.dumps(details) if details else None,
-            created_at=datetime.now(timezone.utc).isoformat(),
+            created_at=datetime.now(timezone.utc),
         )
         session.execute(stmt)
         session.commit()
@@ -606,16 +624,12 @@ def run_pipeline_flow(
     if end_date is None:
         end_resolved = now_utc
     else:
-        end_resolved = datetime.fromisoformat(end_date).replace(
-            tzinfo=timezone.utc
-        )
+        end_resolved = _parse_utc_datetime(end_date)
 
     if start_date is None:
         start_resolved = end_resolved - timedelta(days=7)
     else:
-        start_resolved = datetime.fromisoformat(start_date).replace(
-            tzinfo=timezone.utc
-        )
+        start_resolved = _parse_utc_datetime(start_date)
 
     s = start_resolved.isoformat()
     e = end_resolved.isoformat()

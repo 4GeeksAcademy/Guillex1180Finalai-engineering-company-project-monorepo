@@ -1,10 +1,14 @@
 services:
   interfaces:
     build:
-      context: ./uis
-      dockerfile: Dockerfile
+      # The frontend Dockerfile copies paths prefixed with `uis/`, so it needs
+      # the repository root as its build context.
+      context: .
+      dockerfile: uis/Dockerfile
     init: true
-    command: ["./start.sh"]
+    # Node's image entrypoint otherwise tries to run this bash script as JS;
+    # explicitly invoking bash also works with the read-only bind mount.
+    command: ["bash", "./start.sh"]
     environment:
       TRACKFLOW_API_URL: ${TRACKFLOW_API_URL:-http://backend:8000}
       NEXT_TELEMETRY_DISABLED: "1"
