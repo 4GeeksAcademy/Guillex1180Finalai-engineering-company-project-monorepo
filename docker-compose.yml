@@ -45,6 +45,7 @@ services:
       INVENTORY_DATABASE_URL: sqlite:////data/trackflow_inventory.db
       TINYDB_PATH: /data/trackflow_users.json
       BACKOFFICE_CORS_ORIGINS: ${BACKOFFICE_CORS_ORIGINS:-http://localhost:3000,http://localhost:3001}
+      REDIS_URL: redis://redis:6379/0
     ports:
       - "8000:8000"
     volumes:
@@ -57,6 +58,9 @@ services:
       timeout: 5s
       retries: 10
       start_period: 20s
+    depends_on:
+      redis:
+        condition: service_healthy
     networks:
       - trackflow-network
 
@@ -74,11 +78,62 @@ services:
       NIGHTLY_EXPORT_HOUR_UTC: ${NIGHTLY_EXPORT_HOUR_UTC:-2}
       NIGHTLY_EXPORT_MINUTE_UTC: ${NIGHTLY_EXPORT_MINUTE_UTC:-15}
       NIGHTLY_EXPORT_RAW_DIR: /data/raw
+      REDIS_URL: redis://redis:6379/0
     volumes:
       - ./scripts:/app/scripts:ro
       - trackflow_data:/data
     depends_on:
       backend:
+        condition: service_healthy
+    networks:
+      - trackflow-network
+
+  celery-worker:
+    build:
+      context: ./services
+      dockerfile: Dockerfile
+      additional_contexts:
+        root: .
+    init: true
+    command: ["celery", "-A", "services.celery_app", "worker", "--loglevel=info", "--concurrency=2"]
+    environment:
+      SUPABASE_DATABASE_URL: ""
+      INVENTORY_DATABASE_URL: sqlite:////data/trackflow_inventory.db
+      REDIS_URL: redis://redis:6379/0
+    volumes:
+      - ./services:/app/services
+      - trackflow_data:/data
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - trackflow-network
+
+  redis:
+    image: redis:7-alpine
+    init: true
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--maxmemory-policy", "noeviction"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - trackflow-network
+
+  flower:
+    image: mher/flower:2.0
+    init: true
+    environment:
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+      FLOWER_PORT: "5555"
+    ports:
+      - "5555:5555"
+    depends_on:
+      redis:
         condition: service_healthy
     networks:
       - trackflow-network
