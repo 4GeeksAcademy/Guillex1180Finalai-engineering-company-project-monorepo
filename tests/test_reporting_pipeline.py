@@ -110,7 +110,7 @@ class TestPipelineExecution:
 
     def test_pipeline_happy_path(self):
         """Pipeline processes events and writes KPI rows."""
-        from services.reporting.pipeline_v2 import run_pipeline_flow
+        from data.pipelines.pipeline import run_pipeline_flow
 
         # Insert test data
         with Session(engine) as session:
@@ -144,7 +144,7 @@ class TestPipelineExecution:
 
     def test_pipeline_empty_data(self):
         """Pipeline handles empty data gracefully."""
-        from services.reporting.pipeline_v2 import run_pipeline_flow
+        from data.pipelines.pipeline import run_pipeline_flow
 
         # Use a date range far in the past with no events
         start = "2020-01-01T00:00:00+00:00"
@@ -156,10 +156,10 @@ class TestPipelineExecution:
 
     def test_pipeline_error_handling(self):
         """Pipeline returns error status when something fails."""
-        from services.reporting.pipeline_v2 import run_pipeline_flow
+        from data.pipelines.pipeline import run_pipeline_flow
 
         with patch(
-            "services.reporting.pipeline_v2.load_client_map",
+            "data.pipelines.pipeline.load_client_map",
             side_effect=RuntimeError("DB connection failed"),
         ):
             start = (datetime.now(timezone.utc) -
@@ -172,10 +172,10 @@ class TestPipelineExecution:
 
     def test_pipeline_logs_error_run(self):
         """Error runs are logged to pipeline_run_log."""
-        from services.reporting.pipeline_v2 import run_pipeline_flow
+        from data.pipelines.pipeline import run_pipeline_flow
 
         with patch(
-            "services.reporting.pipeline_v2.load_client_map",
+            "data.pipelines.pipeline.load_client_map",
             side_effect=RuntimeError("DB down"),
         ):
             start = (datetime.now(timezone.utc) -
@@ -232,7 +232,7 @@ class TestPipelineIdempotency:
 
     def test_running_twice_produces_same_row_count(self):
         """Running the pipeline twice should not create duplicate KPI rows."""
-        from services.reporting.pipeline_v2 import run_pipeline_flow
+        from data.pipelines.pipeline import run_pipeline_flow
 
         start = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
         end = datetime.now(timezone.utc).isoformat()
@@ -253,7 +253,7 @@ class TestPipelineIdempotency:
 
     def test_pipeline_run_log_grows_with_each_run(self):
         """Each pipeline execution adds an entry to pipeline_run_log."""
-        from services.reporting.pipeline_v2 import run_pipeline_flow
+        from data.pipelines.pipeline import run_pipeline_flow
 
         start = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
         end = datetime.now(timezone.utc).isoformat()
@@ -281,7 +281,7 @@ class TestPipelineRunLog:
     @pytest.fixture(autouse=True)
     def setup(self):
         _setup_reporting_tables()
-        from services.reporting.pipeline_v2 import run_pipeline_flow
+        from data.pipelines.pipeline import run_pipeline_flow
 
         # Run the pipeline to produce a log entry
         with Session(engine) as session:
@@ -348,7 +348,7 @@ class TestReportingEndpoints:
         _setup_reporting_tables()
 
         # Insert test data and run pipeline
-        from services.reporting.pipeline_v2 import run_pipeline_flow
+        from data.pipelines.pipeline import run_pipeline_flow
 
         with Session(engine) as session:
             now = datetime.now(timezone.utc)
@@ -453,6 +453,6 @@ class TestReportingEndpoints:
 
 def test_pipeline_name_matches_design():
     """The pipeline_name field matches the documented name."""
-    from services.reporting.pipeline_v2 import run_pipeline_flow
+    from data.pipelines.pipeline import run_pipeline_flow
 
     assert run_pipeline_flow.name == "weekly_warehouse_client_performance"

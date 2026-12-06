@@ -101,8 +101,8 @@ async def get_weekly_performance(
         query = sa_text(f"""
             SELECT id, warehouse, client_id, week_start,
                    inbound_units_count, outbound_orders_count,
-                   stockout_events_count, discrepancy_rate,
-                   updated_at
+                   stockout_events_count, discrepancy_events_count,
+                   discrepancy_rate, updated_at
             FROM weekly_warehouse_client_performance
             WHERE {where_clause}
             ORDER BY warehouse, client_id
@@ -129,6 +129,7 @@ async def get_weekly_performance(
             inbound_units_count=row.inbound_units_count,
             outbound_orders_count=row.outbound_orders_count,
             stockout_events_count=row.stockout_events_count,
+            discrepancy_events_count=row.discrepancy_events_count,
             discrepancy_rate=row.discrepancy_rate,
             updated_at=_parse_ts(row.updated_at),
         )

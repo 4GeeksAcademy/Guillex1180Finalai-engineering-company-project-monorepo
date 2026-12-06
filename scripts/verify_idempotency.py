@@ -9,7 +9,7 @@ import os
 # Run pipeline once
 print("=== Run 1 ===")
 r1 = subprocess.run(
-    [sys.executable, "services/reporting/pipeline_v2.py"],
+    [sys.executable, "data/pipelines/pipeline.py"],
     capture_output=True, text=True, env={**os.environ, "SUPABASE_DATABASE_URL": "", "INVENTORY_DATABASE_URL": "sqlite:///./data/trackflow_inventory.db"}
 )
 print(r1.stdout[-500:] if len(r1.stdout) > 500 else r1.stdout)
@@ -17,7 +17,7 @@ print(r1.stdout[-500:] if len(r1.stdout) > 500 else r1.stdout)
 # Run pipeline again
 print("\n=== Run 2 ===")
 r2 = subprocess.run(
-    [sys.executable, "services/reporting/pipeline_v2.py"],
+    [sys.executable, "data/pipelines/pipeline.py"],
     capture_output=True, text=True, env={**os.environ, "SUPABASE_DATABASE_URL": "", "INVENTORY_DATABASE_URL": "sqlite:///./data/trackflow_inventory.db"}
 )
 print(r2.stdout[-500:] if len(r2.stdout) > 500 else r2.stdout)

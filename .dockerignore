@@ -15,7 +15,12 @@ dist
 .env
 .env.*
 !.env.example
-data
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+data/tinydb.json
+data/trackflow-qa-accounts.local.md
+data/raw/*.csv
 incidents-trackflow.txt
 .tmp-trackflow-application
 trackflow_engineering.egg-info

@@ -181,7 +181,7 @@ def run_reporting_pipeline(
         Pipeline summary with ``processed_events``, ``rows_written``, etc.
     """
     # Import here to avoid circular imports at module level
-    from services.reporting.pipeline_v2 import run_pipeline_flow
+    from data.pipelines.pipeline import run_pipeline_flow
 
     logger.info(
         "task=%s task_id=%s start=%s end=%s",

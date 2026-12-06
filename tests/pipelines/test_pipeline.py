@@ -28,7 +28,7 @@ import pandas as pd
 import pytest
 
 # ---------------------------------------------------------------------------
-# Constantes — deben coincidir con services/reporting/pipeline_v2.py
+# Constantes — deben coincidir con data/pipelines/pipeline.py
 # ---------------------------------------------------------------------------
 _EVT_INBOUND = "inbound_order_created"
 _EVT_OUTBOUND = "outbound_order_created"
@@ -96,13 +96,13 @@ class TestTransformAggregateKPIs:
 
     @pytest.fixture(autouse=True)
     def _import_task(self):
-        """Importar la task real desde el módulo pipeline_v2.
+        """Importar la task real desde el módulo canónico del pipeline.
 
         Usamos la función interna ``transform_aggregate_kpis`` que es una
         ``@task`` de Prefect.  Al llamarla directamente (sin un flow runner)
         obtenemos su valor de retorno real.
         """
-        from services.reporting.pipeline_v2 import transform_aggregate_kpis
+        from data.pipelines.pipeline import transform_aggregate_kpis
         self._transform = transform_aggregate_kpis
         yield
 
@@ -390,7 +390,7 @@ class TestPipelineModuleImports:
         HITO 20 requiere que los nombres sigan el vocabulario del BRIEFING:
         extracción, transformación, carga/resultados.
         """
-        from services.reporting.pipeline_v2 import (
+        from data.pipelines.pipeline import (
             subflow_extract,
             subflow_transform,
             subflow_load,
@@ -404,5 +404,5 @@ class TestPipelineModuleImports:
 
     def test_main_flow_name_matches_briefing(self):
         """El flow principal mantiene su nombre del BRIEFING."""
-        from services.reporting.pipeline_v2 import run_pipeline_flow
+        from data.pipelines.pipeline import run_pipeline_flow
         assert run_pipeline_flow.name == "weekly_warehouse_client_performance"

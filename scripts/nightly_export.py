@@ -137,7 +137,7 @@ def run_pipeline(target_date: date) -> None:
     command = [
         sys.executable,
         "-m",
-        "services.reporting.pipeline_v2",
+        "data.pipelines.pipeline",
         "--start-date",
         start.isoformat(),
         "--end-date",

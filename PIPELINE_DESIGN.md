@@ -94,7 +94,7 @@ Los cinco campos mínimos exigidos son `start_time`, `end_time`, `records_proces
 
 ## 5. Arquitectura Prefect
 
-La implementación activa usa Prefect 3 y separa el proceso en subflows y tasks.
+La implementación canónica vive en `data/pipelines/pipeline.py` y usa Prefect 3. `services/reporting/pipeline_v2.py` se conserva únicamente como fachada de compatibilidad; no contiene ETL. Celery ejecuta el flow canónico desde el worker para que el endpoint no bloquee FastAPI.
 
 ```text
 Trigger cron o POST manual
@@ -130,7 +130,7 @@ run_pipeline_flow(start_date, end_date)
 
 `transform_aggregate_kpis` usa caché durante una hora. La clave combina `start_date`, `end_date` y el contenido del mapa de clientes.
 
-Prefect 3 no admite el patrón `with_options(return_state=True)` usado por Prefect 2. La implementación activa logra una conducta equivalente con manejo explícito del estado de la notificación opcional: el fallo se registra y el ETL continúa.
+El subflow opcional se invoca como `subflow_notify(result, return_state=True)`, API de Prefect 3 que devuelve un `State`. Si la notificación falla, el flow registra el fallo no crítico y conserva el resultado del ETL.
 
 ## 6. Flujo por etapas
 
@@ -252,13 +252,13 @@ Acepta opcionalmente `start_date` y `end_date` en formato ISO 8601. Devuelve `20
 Implementación activa:
 
 ```bash
-python services/reporting/pipeline_v2.py
-python services/reporting/pipeline_v2.py --start-date 2026-07-13 --end-date 2026-07-20
+python data/pipelines/pipeline.py
+python data/pipelines/pipeline.py --start-date 2026-07-13 --end-date 2026-07-20
 ```
 
-Los endpoints están en `services/api/routers/reporting.py` e importan el pipeline activo; no duplican la lógica ETL.
+El endpoint `POST /reporting/pipeline-runs` encola una tarea Celery. `services/celery_app.py` importa `run_pipeline_flow` desde `data.pipelines.pipeline` dentro del worker. Así se mantiene la ejecución asíncrona sin invertir la dependencia ni duplicar lógica ETL en los routers.
 
-El hito también exige la ruta histórica `data/pipelines/pipeline.py`. Si se necesita compatibilidad con esa ruta, se debe añadir un wrapper mínimo que importe el flow activo, sin implementar una segunda copia del pipeline.
+`services/reporting/pipeline_v2.py` solo reexporta el módulo canónico para callers históricos; todo código nuevo debe importar desde `data.pipelines.pipeline`.
 
 ## 11. Resiliencia y observabilidad
 
