@@ -140,7 +140,7 @@ def extract_business_events(
         logger.info("No business events found in period")
         return df
 
-    df["timestamp"] = pd.to_datetime(df["timestamp"], utc=True)
+    df["timestamp"] = pd.to_datetime(df["timestamp"], format="ISO8601", utc=True)
     logger.info("Extracted %d business events", len(df))
     return df
 
