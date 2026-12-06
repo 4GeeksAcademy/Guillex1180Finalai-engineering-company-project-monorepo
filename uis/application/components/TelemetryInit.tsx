@@ -22,6 +22,7 @@ function mapPathToView(path: string): string {
   if (path.startsWith('/backoffice/inventory/orders')) return 'inventory_history';
   if (path.startsWith('/backoffice/incidents')) return 'incidents';
   if (path.startsWith('/backoffice/suppliers')) return 'suppliers';
+  if (path.startsWith('/backoffice/telemetry')) return 'telemetry';
   if (path.startsWith('/backoffice/users')) return 'users';
   if (path.startsWith('/login')) return 'login';
   return 'other_allowlisted';

@@ -5,25 +5,50 @@ import { useRouter } from 'next/navigation';
 import Feedback from '@/components/Feedback';
 import { saveSession } from '@/lib/auth';
 
+const API_BASE = (process.env.NEXT_PUBLIC_INVENTORY_API_URL ?? '/trackflow-api').replace(/\/$/, '');
+
 export default function LoginPage() {
   const router = useRouter();
   const [token, setToken] = useState('');
   const [userUuid, setUserUuid] = useState('');
   const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!token.trim()) {
-      setError('Introduce el token de acceso emitido por el sistema de autenticación de TrackFlow.');
+    const normalizedToken = token.trim().replace(/^Bearer\s+/i, '');
+    if (!normalizedToken || !userUuid.trim()) {
+      setError('Introduce un token de acceso y el ID de tu usuario.');
       return;
     }
+    setError('');
+    setIsSubmitting(true);
     try {
-      saveSession(token, userUuid);
-    } catch {
-      setError('No se pudo guardar la sesión en este navegador. Habilita el almacenamiento del sitio e inténtalo de nuevo.');
-      return;
+      const response = await fetch(`${API_BASE}/auth/me`, {
+        headers: { Authorization: `Bearer ${normalizedToken}` },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!response.ok) {
+        throw new Error(response.status === 401
+          ? 'El token no es válido o ha caducado. Obtén uno nuevo e inténtalo otra vez.'
+          : 'El servicio de autenticación no está disponible. Inténtalo de nuevo.');
+      }
+      try {
+        saveSession(normalizedToken, userUuid.trim());
+      } catch {
+        throw new Error('No se pudo guardar la sesión en este navegador. Habilita el almacenamiento del sitio.');
+      }
+      router.replace('/backoffice/inventory/products');
+    } catch (cause) {
+      setError(cause instanceof Error && cause.name === 'TimeoutError'
+        ? 'El servicio de autenticación tardó demasiado en responder. Inténtalo de nuevo.'
+        : cause instanceof Error && !(cause instanceof TypeError)
+          ? cause.message
+          : 'No se pudo conectar con el servicio de autenticación.');
+    } finally {
+      setIsSubmitting(false);
     }
-    router.replace('/backoffice/inventory/products');
   }
 
   return (
@@ -40,7 +65,7 @@ export default function LoginPage() {
             <input required value={userUuid} onChange={(event) => setUserUuid(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-100" placeholder="UUID del operario" />
           </label>
           {error && <Feedback kind="error">{error}</Feedback>}
-          <button className="w-full rounded-lg bg-blue-700 px-4 py-3 font-semibold text-white hover:bg-blue-800">Continuar</button>
+          <button disabled={isSubmitting} className="w-full rounded-lg bg-blue-700 px-4 py-3 font-semibold text-white hover:bg-blue-800 disabled:cursor-wait disabled:opacity-60">{isSubmitting ? 'Validando…' : 'Continuar'}</button>
         </form>
         <p className="mt-5 text-xs leading-5 text-slate-500">La API debe estar configurada y en ejecución. Este formulario no sustituye un proveedor de autenticación ni valida el token localmente.</p>
       </section>

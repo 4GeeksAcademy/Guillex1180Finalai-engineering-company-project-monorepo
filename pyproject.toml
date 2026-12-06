@@ -5,7 +5,7 @@ description = "TrackFlow inventory and supplier directory API"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115,<1.0",
-    "libpass[bcrypt]>=1.9.4",
+    "libpass[bcrypt]==1.9.4",
     "pandas>=3.1.1",
     "prefect>=3",
     "psycopg[binary]>=3.3.9",

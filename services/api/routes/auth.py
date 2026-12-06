@@ -6,6 +6,7 @@ from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
+from passlib.exc import MissingBackendError
 from passlib.hash import bcrypt
 from sqlmodel import Session
 
@@ -47,6 +48,11 @@ def _login(
         try:
             password_matches = bcrypt.verify(
                 form_data.password, user["hashed_password"])
+        except MissingBackendError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Password verification is not available",
+            ) from exc
         except (TypeError, ValueError):
             # Treat corrupted/legacy hashes exactly like invalid credentials.
             password_matches = False

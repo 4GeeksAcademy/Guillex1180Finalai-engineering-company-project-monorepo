@@ -27,16 +27,19 @@ def _load_dotenv_if_present() -> None:
 
 def _database_url() -> str:
     _load_dotenv_if_present()
-    supabase_url = os.getenv("SUPABASE_DATABASE_URL", "").strip()
-    if supabase_url:
-        # The standard PostgreSQL URL defaults to psycopg2 in SQLAlchemy.
-        # Railway installs psycopg v3, so select that driver explicitly.
-        if supabase_url.startswith("postgresql://"):
-            return supabase_url.replace(
-                "postgresql://", "postgresql+psycopg://", 1
-            )
-        return supabase_url
-    return os.getenv("INVENTORY_DATABASE_URL", "sqlite:///./data/trackflow_inventory.db")
+    database_url = (
+        os.getenv("SUPABASE_DATABASE_URL", "").strip()
+        or os.getenv("DATABASE_URL", "").strip()
+        or os.getenv("INVENTORY_DATABASE_URL", "").strip()
+        or "sqlite:///./data/trackflow_inventory.db"
+    )
+    if database_url.startswith("postgres://"):
+        database_url = database_url.replace("postgres://", "postgresql://", 1)
+    if database_url.startswith("postgresql://"):
+        return database_url.replace(
+            "postgresql://", "postgresql+psycopg://", 1
+        )
+    return database_url
 
 
 def _make_engine():

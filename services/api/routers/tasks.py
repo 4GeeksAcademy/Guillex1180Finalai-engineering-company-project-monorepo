@@ -14,13 +14,16 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
+from services.api.security import get_current_user
 from services.celery_app import celery_app
 
 logger = logging.getLogger("uvicorn.error")
 
-router = APIRouter(prefix="/tasks", tags=["tasks"])
+router = APIRouter(
+    prefix="/tasks", tags=["tasks"], dependencies=[Depends(get_current_user)]
+)
 
 
 @router.get("/{task_id}")

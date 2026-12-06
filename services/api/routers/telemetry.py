@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from typing import Any
 from uuid import uuid4
 
-from fastapi import APIRouter, Request, Query
+from fastapi import APIRouter, HTTPException, Request, Query
 from pydantic import BaseModel, ValidationError
 from sqlmodel import Session
 
@@ -302,19 +302,27 @@ async def telemetry_report(
     # ── 1. Resolver el período una sola vez (en UTC) ──────────────────────
     now_utc = dtmod.datetime.now(dtmod.timezone.utc)
 
-    if end_date is not None:
-        # Normalizar: final del día proporcionado → inicio del día siguiente
-        end_dt = datetime.fromisoformat(end_date).replace(tzinfo=dtmod.timezone.utc)
-        end_resolved = end_dt + dtmod.timedelta(days=1)
-    else:
-        end_resolved = now_utc
+    try:
+        if end_date is not None:
+            end_dt = datetime.fromisoformat(
+                end_date).replace(tzinfo=dtmod.timezone.utc)
+            end_resolved = end_dt + dtmod.timedelta(days=1)
+        else:
+            end_resolved = now_utc
 
-    if start_date is not None:
-        start_resolved = datetime.fromisoformat(start_date).replace(
-            tzinfo=dtmod.timezone.utc
-        )
-    else:
-        start_resolved = end_resolved - dtmod.timedelta(days=7)
+        if start_date is not None:
+            start_resolved = datetime.fromisoformat(start_date).replace(
+                tzinfo=dtmod.timezone.utc
+            )
+        else:
+            start_resolved = end_resolved - dtmod.timedelta(days=7)
+    except (ValueError, OverflowError) as exc:
+        raise HTTPException(
+            status_code=422, detail="Invalid ISO-8601 date") from exc
+
+    if start_resolved >= end_resolved:
+        raise HTTPException(
+            status_code=422, detail="start_date must precede end_date")
 
     period = {
         "from": start_resolved.isoformat(),

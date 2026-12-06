@@ -6,8 +6,7 @@ set -uo pipefail
 # When PORT is absent (local dev), start both.
 if [ -n "${PORT:-}" ]; then
   # Railway / production: serve backoffice
-  NEXT_PUBLIC_API_URL="${NEXT_PUBLIC_API_URL:-https://trackflow-api-production.up.railway.app}" \
-    npm --prefix /workspace/backoffice run dev -- --hostname 0.0.0.0 --port "$PORT" &
+  NODE_ENV=production npm --prefix /workspace/backoffice run start -- --hostname 0.0.0.0 --port "$PORT" &
   main_pid=$!
 else
   # Local dev: start both application and backoffice

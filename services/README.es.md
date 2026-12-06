@@ -9,7 +9,7 @@ Cada subcarpeta dentro de `services/` debe corresponder a **un servicio concreto
 
 ## Backend de inventario TrackFlow
 
-API FastAPI para los almacenes de Los Ángeles (`LA`) y Zaragoza (`ZGZ`). El ledger SQLModel contiene `SKU`, `StockEntry` y `StockExit`; `current_stock` se calcula a partir de movimientos por SKU y almacén, nunca se persiste. Los tokens y la relación token/operario viven en TinyDB; no existe una tabla SQL de usuarios.
+API FastAPI para los almacenes de Los Ángeles (`LA`) y Zaragoza (`ZGZ`). El ledger SQLModel contiene `SKU`, `StockEntry` y `StockExit`; `current_stock` se calcula a partir de movimientos por SKU y almacén, nunca se persiste. Los usuarios y perfiles viven en TinyDB; los tokens son JWT firmados y no se almacenan allí.
 
 ### Preparación local
 
@@ -19,13 +19,18 @@ Desde la raíz del monorepo:
 python -m pip install -r requirements.txt
 export INVENTORY_DATABASE_URL='sqlite:///./data/trackflow_inventory.db'
 export TINYDB_PATH='./data/tinydb.json'
-export TRACKFLOW_BOOTSTRAP_TOKEN='local-dev-token'
-export TRACKFLOW_BOOTSTRAP_USER_UUID='00000000-0000-4000-8000-000000000001'
+export SECRET_KEY='<clave-secreta-de-al-menos-32-caracteres>'
+export ALGORITHM='HS256'
+export ACCESS_TOKEN_EXPIRE_MINUTES='30'
 python -m services.seed
 uvicorn services.api.main:app --reload
 ```
 
-Configura el backoffice con `NEXT_PUBLIC_INVENTORY_API_URL=http://localhost:8000` y utiliza `local-dev-token` como token de sesión. El bootstrap solo escribe el hash SHA-256 del token en TinyDB, no el token en claro. Sustituye siempre las credenciales de ejemplo en entornos compartidos.
+Registra una cuenta con `POST /users` y obtén el token mediante `POST /auth/login` con formulario OAuth2 (`username` es el correo). La documentación interactiva está en `/docs`. En Swagger, el botón **Authorize** acepta las credenciales OAuth2; para validar un token existente, envía `Authorization: Bearer <token>` a `GET /auth/me`. No compartas contraseñas ni tokens.
+
+En Railway, configura `SECRET_KEY` con al menos 32 caracteres, `ALGORITHM=HS256`, `ACCESS_TOKEN_EXPIRE_MINUTES` y `TINYDB_PATH` dentro de un volumen persistente. Para la base SQL se usa la primera variable no vacía entre `SUPABASE_DATABASE_URL`, `DATABASE_URL` e `INVENTORY_DATABASE_URL`. Los procesos que deban compartir datos deben usar la misma base SQL; TinyDB no proporciona sincronización multiproceso ni almacenamiento compartido entre réplicas. Reconstruye y despliega la API para aplicar cambios de dependencias.
+
+Las rutas `/reporting/*` y `/tasks/*` requieren un token válido. La ingesta `POST /telemetry/events` permanece pública para el frontend.
 
 Opcionalmente define `BACKOFFICE_CORS_ORIGINS` como una lista de orígenes separados por comas. El valor por defecto permite `http://localhost:3000`.
 

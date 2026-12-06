@@ -10,7 +10,10 @@ export default function ProtectedPage({ children }: { children: React.ReactNode 
   const router = useRouter();
   const ready = useProtectedSession(getAccessToken);
 
-  if (!ready) return <div className="p-8 text-sm text-slate-500">Verificando sesión…</div>;
+  if (!ready) return <div className="p-8 text-sm text-slate-500">
+    <p role="status">Verificando sesión…</p>
+    <a href="/login" className="mt-3 inline-block font-semibold text-blue-700 hover:underline">Iniciar sesión</a>
+  </div>;
 
   return (
     <>
@@ -24,6 +27,7 @@ export default function ProtectedPage({ children }: { children: React.ReactNode 
             <Link href="/backoffice/inventory/orders" className="hover:text-blue-700">Movimientos de stock</Link>
             <Link href="/backoffice/incidents" className="hover:text-blue-700">Análisis de incidencias</Link>
             <Link href="/backoffice/reporting" className="hover:text-blue-700">Reporte semanal</Link>
+            <Link href="/backoffice/telemetry" className="hover:text-blue-700">Telemetría</Link>
           </nav>
           <button className="rounded-lg border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50" onClick={() => { clearSession(); router.replace('/login'); }}>Cerrar sesión</button>
         </div>

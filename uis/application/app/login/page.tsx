@@ -30,6 +30,7 @@ export default function LoginPage() {
       const response = await fetch(`${API_BASE}/auth/me`, {
         headers: { Authorization: `Bearer ${normalizedToken}` },
         cache: 'no-store',
+        signal: AbortSignal.timeout(15000),
       });
       if (!response.ok) {
         if (response.status === 401) {
@@ -57,7 +58,11 @@ export default function LoginPage() {
       }
       router.replace('/backoffice/inventory/products');
     } catch (cause) {
-      setError('No se pudo conectar con el servicio de autenticación. Comprueba tu conexión e inténtalo de nuevo.');
+      setError(cause instanceof Error && cause.name === 'TimeoutError'
+        ? 'El servicio de autenticación tardó demasiado en responder. Inténtalo de nuevo.'
+        : cause instanceof Error && !(cause instanceof TypeError)
+          ? cause.message
+          : 'No se pudo conectar con el servicio de autenticación. Comprueba tu conexión e inténtalo de nuevo.');
     } finally {
       setIsSubmitting(false);
     }

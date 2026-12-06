@@ -16,17 +16,20 @@ import logging
 from datetime import datetime, timezone
 from typing import Any
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy import text as sa_text
 from sqlmodel import Session
 
 from services.api.cache import response_cache
 from services.api.database import engine
+from services.api.security import get_current_user
 from services.reporting.schemas import WeeklyPerformanceEntry
 
 logger = logging.getLogger("uvicorn.error")
 
-router = APIRouter(prefix="/reporting", tags=["reporting"])
+router = APIRouter(
+    prefix="/reporting", tags=["reporting"], dependencies=[Depends(get_current_user)]
+)
 
 
 # ---------------------------------------------------------------------------

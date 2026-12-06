@@ -6,7 +6,7 @@ s3transfer==0.19.3
 six==1.17.0
 urllib3==2.8.0
 fastapi>=0.115,<1.0
-libpass[bcrypt]>=1.9.4
+libpass[bcrypt]==1.9.4
 pandas>=2.2,<3.0
 prefect>=3,<4
 psycopg[binary]>=3.3.9

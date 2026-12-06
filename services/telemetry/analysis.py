@@ -4,19 +4,19 @@ Cada función recibe *start_date* / *end_date* como strings ISO-8601 en UTC
 (ya resueltos por el endpoint).  Sigue el patrón:
   cargar (SQL) → refinar (Pandas) → pd.to_datetime(utc=True) → agrupar → agregar → servir.
 
-NOTA sobre portabilidad PostgreSQL/SQLite:
-  Los parámetros :start_date y :end_date se vinculan directamente sin CAST,
-  SQLAlchemy y el driver DB gestionan la comparación con la columna
-  ``timestamp`` de forma transparente en ambos dialectos.
+Los límites temporales se normalizan a datetime UTC y se vinculan como
+DateTime(timezone=True) para PostgreSQL y SQLite.
 """
 
 from __future__ import annotations
 
 import logging
+from datetime import datetime, timezone
 from typing import Any
 
 import pandas as pd
-from sqlalchemy import text as sa_text
+from sqlalchemy import DateTime, bindparam, text as sa_text
+from sqlalchemy.sql.elements import TextClause
 
 from services.api.database import engine
 
@@ -29,6 +29,19 @@ _EVENT_API_LATENCY = "api_latency_recorded"
 _EVENT_API_ERROR = "api_error_recorded"
 _EVENT_AUTH_FAILED = "auth_login_failed"
 _EVENT_AUTH_SUCCEEDED = "auth_login_succeeded"
+
+
+def _bind_period(sql: TextClause, start_date: str, end_date: str) -> TextClause:
+    start = datetime.fromisoformat(start_date)
+    end = datetime.fromisoformat(end_date)
+    start = start.replace(
+        tzinfo=timezone.utc) if start.tzinfo is None else start.astimezone(timezone.utc)
+    end = end.replace(
+        tzinfo=timezone.utc) if end.tzinfo is None else end.astimezone(timezone.utc)
+    return sql.bindparams(
+        bindparam("start_date", value=start, type_=DateTime(timezone=True)),
+        bindparam("end_date", value=end, type_=DateTime(timezone=True)),
+    )
 
 # ═══════════════════════════════════════════════════════════════════════════
 # Métrica 1 — Volumen por tipo de evento y día
@@ -52,7 +65,8 @@ def volume_by_type_and_day(
         WHERE te.timestamp >= :start_date
           AND te.timestamp < :end_date
         ORDER BY te.timestamp
-    """).bindparams(start_date=start_date, end_date=end_date)
+    """)
+    sql = _bind_period(sql, start_date, end_date)
 
     with engine.connect() as conn:
         df = pd.read_sql(sql, conn)
@@ -97,7 +111,8 @@ def error_rate_by_day(
         WHERE te.timestamp >= :start_date
           AND te.timestamp < :end_date
         ORDER BY te.timestamp
-    """).bindparams(start_date=start_date, end_date=end_date)
+    """)
+    sql = _bind_period(sql, start_date, end_date)
 
     with engine.connect() as conn:
         df = pd.read_sql(sql, conn)
@@ -152,9 +167,9 @@ def api_latency_stats(
           AND te.value IS NOT NULL
         ORDER BY te.timestamp
     """).bindparams(
-        start_date=start_date, end_date=end_date,
         event_type=_EVENT_API_LATENCY,
     )
+    sql = _bind_period(sql, start_date, end_date)
 
     with engine.connect() as conn:
         df = pd.read_sql(sql, conn)
@@ -214,10 +229,10 @@ def auth_failure_rate(
           AND te.event_type IN (:ev_fail, :ev_ok)
         ORDER BY te.timestamp
     """).bindparams(
-        start_date=start_date, end_date=end_date,
         ev_fail=_EVENT_AUTH_FAILED,
         ev_ok=_EVENT_AUTH_SUCCEEDED,
     )
+    sql = _bind_period(sql, start_date, end_date)
 
     with engine.connect() as conn:
         df = pd.read_sql(sql, conn)

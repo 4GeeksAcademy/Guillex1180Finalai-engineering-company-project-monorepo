@@ -42,6 +42,14 @@ def _validate_email(value: str) -> str:
     return normalized
 
 
+def _validate_bcrypt_password(value: str | None) -> str | None:
+    if value is not None and "\x00" in value:
+        raise ValueError("Password must not contain NUL characters")
+    if value is not None and len(value.encode("utf-8")) > 72:
+        raise ValueError("Password must not exceed 72 bytes in UTF-8")
+    return value
+
+
 class UserCreate(BaseModel):
     """Public registration payload; role is always assigned as ``user``."""
 
@@ -52,6 +60,8 @@ class UserCreate(BaseModel):
     name: Optional[str] = PydanticField(default=None, max_length=120)
     phone: Optional[str] = PydanticField(default=None, max_length=40)
     address: Optional[str] = PydanticField(default=None, max_length=300)
+
+    validate_password = field_validator("password")(_validate_bcrypt_password)
 
     @field_validator("email")
     @classmethod
@@ -86,6 +96,8 @@ class UserUpdate(BaseModel):
         default=None, min_length=8, max_length=128)
     role: Optional[UserRole] = None
 
+    validate_password = field_validator("password")(_validate_bcrypt_password)
+
     @field_validator("email")
     @classmethod
     def normalize_email(cls, value: Optional[str]) -> Optional[str]:
@@ -111,6 +123,8 @@ class UserSelfUpdate(BaseModel):
         default=None, min_length=3, max_length=254)
     password: Optional[str] = PydanticField(
         default=None, min_length=8, max_length=128)
+
+    validate_password = field_validator("password")(_validate_bcrypt_password)
 
     @field_validator("email")
     @classmethod

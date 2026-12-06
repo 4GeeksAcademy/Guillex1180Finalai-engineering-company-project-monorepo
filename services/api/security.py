@@ -76,12 +76,14 @@ def get_current_user(
 
     try:
         algorithm = _jwt_algorithm()
-        payload = jwt.decode(token, _jwt_secret(), algorithms=[algorithm])
+        payload = jwt.decode(
+            token, _jwt_secret(), algorithms=[algorithm], options={"require_exp": True}
+        )
         _access_token_expiration_minutes()
         user_id = payload.get("sub")
         if not isinstance(user_id, str) or not user_id:
             raise unauthorized
-    except (JWTError, RuntimeError) as exc:
+    except (JWTError, TypeError, ValueError, RuntimeError) as exc:
         if isinstance(exc, RuntimeError):
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,

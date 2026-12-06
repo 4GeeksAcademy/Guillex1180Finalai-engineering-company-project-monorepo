@@ -45,7 +45,7 @@ export interface PipelineLatestResponse {
 // Cliente API
 // ---------------------------------------------------------------------------
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://127.0.0.1:8000';
+const API_BASE = (process.env.NEXT_PUBLIC_API_URL ?? '/trackflow-api').replace(/\/$/, '');
 
 async function apiGet<T>(path: string): Promise<T> {
   const token = getAccessToken();

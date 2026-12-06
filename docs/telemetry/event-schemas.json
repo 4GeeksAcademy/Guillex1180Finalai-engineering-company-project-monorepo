@@ -1249,6 +1249,7 @@
                         "inventory_history",
                         "incidents",
                         "suppliers",
+                        "telemetry",
                         "users",
                         "login",
                         "other_allowlisted"

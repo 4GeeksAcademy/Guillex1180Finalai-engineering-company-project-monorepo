@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import json
+import logging
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, status
+from passlib.exc import MissingBackendError
 
 from services.api.models import (
     RegistrationResponse, UserCreate, UserRead, UserSelfUpdate, UserUpdate,
@@ -21,9 +24,18 @@ from services.api.users import (
 )
 
 router = APIRouter(prefix="/users", tags=["users"])
+logger = logging.getLogger("uvicorn.error")
 
 
-@router.post("", response_model=RegistrationResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "", response_model=RegistrationResponse, status_code=status.HTTP_201_CREATED,
+    responses={
+        409: {"description": "Email already registered"},
+        422: {"description": "Invalid registration fields"},
+        503: {"description": "Account service unavailable"},
+        500: {"description": "Unexpected registration failure"},
+    },
+)
 def register_user(data: UserCreate) -> RegistrationResponse:
     """Public registration; the service always assigns the ``user`` role."""
     try:
@@ -34,6 +46,26 @@ def register_user(data: UserCreate) -> RegistrationResponse:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="An account with this email already exists",
+        ) from exc
+    except (MissingBackendError, OSError, json.JSONDecodeError) as exc:
+        logger.error(json.dumps({
+            "event": "user_registration_failed",
+            "status_code": 503,
+            "error_type": type(exc).__name__,
+        }))
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Account service is temporarily unavailable",
+        ) from exc
+    except Exception as exc:
+        logger.error(json.dumps({
+            "event": "user_registration_failed",
+            "status_code": 500,
+            "error_type": type(exc).__name__,
+        }))
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Unable to create account",
         ) from exc
 
 
