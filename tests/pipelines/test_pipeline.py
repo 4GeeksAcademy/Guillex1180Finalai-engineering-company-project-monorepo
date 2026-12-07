@@ -227,25 +227,26 @@ class TestTransformAggregateKPIs:
         BRIEFING: ``discrepancy_rate`` = discrepancy_events_count /
         outbound_orders_count (ratio crudo, no porcentaje).
 
-        Dado: 2 discrepancy, 5 outbound, 3 inbound
+        Dado: 2 discrepancy, 5 outbound, 3 inbound (todo en misma ISO week)
         Esperado: discrepancy_rate = 2/5 = 0.4
         """
-        now = datetime.now(timezone.utc)
+        # Usar un miércoles fijo para evitar cruce de semana ISO
+        ref = datetime(2026, 12, 2, 12, 0, 0, tzinfo=timezone.utc)
         rows = []
         for i in range(2):
             rows.append(_make_event_row(
                 _EVT_DISCREPANCY, "los_angeles", "fashion-co",
-                timestamp=(now - timedelta(hours=i)).isoformat(),
+                timestamp=(ref - timedelta(hours=i)).isoformat(),
             ))
         for i in range(5):
             rows.append(_make_event_row(
                 _EVT_OUTBOUND, "los_angeles", "fashion-co",
-                timestamp=(now - timedelta(hours=i + 10)).isoformat(),
+                timestamp=(ref - timedelta(hours=i + 2)).isoformat(),
             ))
         for i in range(3):
             rows.append(_make_event_row(
                 _EVT_INBOUND, "los_angeles", "fashion-co",
-                timestamp=(now - timedelta(hours=i + 20)).isoformat(),
+                timestamp=(ref - timedelta(hours=i + 4)).isoformat(),
             ))
 
         df = _build_events_df(rows)
@@ -254,6 +255,9 @@ class TestTransformAggregateKPIs:
         result = self._transform.fn(df, client_map)
 
         assert not result.empty
+        assert len(result) == 1, (
+            f"Expected 1 row (same week), got {len(result)}"
+        )
         row = result.iloc[0]
         # discrepancy_rate = 2 / 5 = 0.4 (raw ratio, no *100)
         assert row["discrepancy_rate"] == 0.4, (

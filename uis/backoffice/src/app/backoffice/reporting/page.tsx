@@ -67,7 +67,7 @@ function KpiCard({
 
   const formattedValue =
     kpiKey === 'discrepancy_rate'
-      ? `${Number(value).toFixed(2)}%`
+      ? `${(Number(value) * 100).toFixed(2)}%`
       : Number(value).toLocaleString('es-ES');
 
   return (
@@ -128,7 +128,7 @@ function KpiTable({ entries }: { entries: WeeklyPerformanceEntry[] }) {
                   {entry.stockout_events_count.toLocaleString('es-ES')}
                 </td>
                 <td className="px-4 py-3 text-right tabular-nums">
-                  {entry.discrepancy_rate.toFixed(2)}%
+                  {(entry.discrepancy_rate * 100).toFixed(2)}%
                 </td>
               </tr>
             ))}

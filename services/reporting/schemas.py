@@ -19,7 +19,7 @@ class WeeklyPerformanceEntry(BaseModel):
     outbound_orders_count: int = Field(ge=0)
     stockout_events_count: int = Field(ge=0)
     discrepancy_events_count: int = Field(ge=0)
-    discrepancy_rate: float = Field(ge=0.0, le=100.0)
+    discrepancy_rate: float = Field(ge=0.0, le=1.0)
     updated_at: datetime
 
 

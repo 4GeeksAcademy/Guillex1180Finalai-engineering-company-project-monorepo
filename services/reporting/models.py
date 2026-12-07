@@ -102,7 +102,7 @@ class WeeklyWarehouseClientPerformance(SQLModel, table=True):
     outbound_orders_count: int = Field(default=0, ge=0)
     stockout_events_count: int = Field(default=0, ge=0)
     discrepancy_events_count: int = Field(default=0, ge=0)
-    discrepancy_rate: float = Field(default=0.0, ge=0.0, le=100.0)
+    discrepancy_rate: float = Field(default=0.0, ge=0.0, le=1.0)
     updated_at: datetime = Field(
         default_factory=lambda: datetime.now(timezone.utc),
         nullable=False,
