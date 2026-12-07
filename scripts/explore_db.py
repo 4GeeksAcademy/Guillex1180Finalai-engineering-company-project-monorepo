@@ -1,7 +1,7 @@
 """Explore database to understand available tables and telemetry data."""
 from __future__ import annotations
 from sqlmodel import Session, text
-from services.api.database import engine
+from services.database import engine
 
 import json
 import sys

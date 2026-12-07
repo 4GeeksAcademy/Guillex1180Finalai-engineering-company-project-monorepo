@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from sqlmodel import Session, SQLModel, create_engine, select
 
-from services.api.database import _ensure_sku_columns, _migrate_inventory_schema
+from services.database import _ensure_sku_columns, _migrate_inventory_schema
 from services.api.models import (
     InventoryAudit,
     InventoryClient,
@@ -52,7 +52,7 @@ def _migrate_inventory_schema_for_engine(engine) -> None:
     """Run the production additive migration against a temporary engine."""
     from unittest.mock import patch
 
-    with patch("services.api.database.engine", engine):
+    with patch("services.database.engine", engine):
         _ensure_sku_columns()
         _migrate_inventory_schema()
 

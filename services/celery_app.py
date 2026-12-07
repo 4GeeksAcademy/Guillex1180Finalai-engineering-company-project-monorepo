@@ -17,7 +17,7 @@ from typing import Any
 from celery import Celery, Task
 from sqlmodel import Field, Session, SQLModel
 
-from services.api.database import engine
+from services.database import engine
 
 # ---------------------------------------------------------------------------
 # Logging

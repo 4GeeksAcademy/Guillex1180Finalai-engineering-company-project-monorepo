@@ -222,14 +222,13 @@ class TestTransformAggregateKPIs:
     # ------------------------------------------------------------------
 
     def test_kpi_discrepancy_rate_against_briefing(self):
-        """KPI Tasa de discrepancia: discrepancy_count / total_business_events.
+        """KPI Tasa de discrepancia: discrepancy_count / outbound_orders_count.
 
         BRIEFING: ``discrepancy_rate`` = discrepancy_events_count /
-        outbound_orders_count (la implementación actual usa
-        total_business_events como denominador).
+        outbound_orders_count (ratio crudo, no porcentaje).
 
-        Dado: 2 discrepancy, 5 outbound, 3 inbound (total=10)
-        Esperado: discrepancy_rate = 2/10*100 = 20.0
+        Dado: 2 discrepancy, 5 outbound, 3 inbound
+        Esperado: discrepancy_rate = 2/5 = 0.4
         """
         now = datetime.now(timezone.utc)
         rows = []
@@ -256,9 +255,9 @@ class TestTransformAggregateKPIs:
 
         assert not result.empty
         row = result.iloc[0]
-        # discrepancy_rate = 2 / 10 * 100 = 20.0
-        assert row["discrepancy_rate"] == 20.0, (
-            f"Expected discrepancy_rate=20.0, got {row['discrepancy_rate']}"
+        # discrepancy_rate = 2 / 5 = 0.4 (raw ratio, no *100)
+        assert row["discrepancy_rate"] == 0.4, (
+            f"Expected discrepancy_rate=0.4, got {row['discrepancy_rate']}"
         )
 
     # ------------------------------------------------------------------

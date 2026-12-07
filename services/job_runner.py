@@ -15,7 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import aliased
 from sqlmodel import Field, Session, SQLModel
 
-from services.api.database import engine
+from services.database import engine
 
 JobStatus = Literal["pending", "processing", "completed", "failed"]
 

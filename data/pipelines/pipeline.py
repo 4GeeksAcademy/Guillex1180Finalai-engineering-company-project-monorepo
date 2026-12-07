@@ -47,7 +47,7 @@ from prefect import flow, task
 from sqlalchemy import DateTime, bindparam, text as sa_text
 from sqlmodel import Session
 
-from services.api.database import engine, create_db_and_tables
+from services.database import engine, ensure_reporting_tables
 
 # ---------------------------------------------------------------------------
 # Logging
@@ -254,15 +254,16 @@ def transform_aggregate_kpis(
             outbound_count=("is_outbound", "sum"),
             stockout_count=("is_stockout", "sum"),
             discrepancy_count=("is_discrepancy", "sum"),
-            total_business_events=("is_inbound", "count"),
         )
         .reset_index()
     )
 
-    grouped["discrepancy_rate"] = (
-        (grouped["discrepancy_count"] / grouped["total_business_events"] * 100)
-        .round(2)
-        .fillna(0.0)
+    # Según el BRIEFING: discrepancy_rate = discrepancy_events_count / outbound_orders_count
+    grouped["discrepancy_events_count"] = grouped["discrepancy_count"].astype(int)
+    grouped["discrepancy_rate"] = grouped.apply(
+        lambda r: round(r["discrepancy_count"] / r["outbound_count"], 4)
+        if r["outbound_count"] > 0 else 0.0,
+        axis=1,
     )
 
     grouped = grouped.rename(columns={
@@ -270,6 +271,7 @@ def transform_aggregate_kpis(
         "outbound_count": "outbound_orders_count",
         "stockout_count": "stockout_events_count",
     })
+    # discrepancy_count already renamed to discrepancy_events_count above
 
     grouped["inbound_units_count"] = grouped["inbound_units_count"].astype(int)
     grouped["outbound_orders_count"] = grouped["outbound_orders_count"].astype(
@@ -285,6 +287,7 @@ def transform_aggregate_kpis(
             "inbound_units_count",
             "outbound_orders_count",
             "stockout_events_count",
+            "discrepancy_events_count",
             "discrepancy_rate",
         ]
     ]
@@ -332,6 +335,7 @@ def load_upsert_results(aggregated: pd.DataFrame) -> int:
                     SET inbound_units_count = :inbound_units,
                         outbound_orders_count = :outbound_orders,
                         stockout_events_count = :stockout_events,
+                        discrepancy_events_count = :discrepancy_events,
                         discrepancy_rate = :discrepancy_rate,
                         updated_at = :updated_at
                     WHERE id = :row_id
@@ -339,6 +343,7 @@ def load_upsert_results(aggregated: pd.DataFrame) -> int:
                     inbound_units=int(row["inbound_units_count"]),
                     outbound_orders=int(row["outbound_orders_count"]),
                     stockout_events=int(row["stockout_events_count"]),
+                    discrepancy_events=int(row["discrepancy_events_count"]),
                     discrepancy_rate=float(row["discrepancy_rate"]),
                     updated_at=now,
                     row_id=existing[0],
@@ -349,11 +354,13 @@ def load_upsert_results(aggregated: pd.DataFrame) -> int:
                     INSERT INTO weekly_warehouse_client_performance
                         (id, warehouse, client_id, week_start,
                          inbound_units_count, outbound_orders_count,
-                         stockout_events_count, discrepancy_rate, updated_at)
+                         stockout_events_count, discrepancy_events_count,
+                         discrepancy_rate, updated_at)
                     VALUES
                         (:id, :warehouse, :client_id, :week_start,
                          :inbound_units, :outbound_orders,
-                         :stockout_events, :discrepancy_rate, :updated_at)
+                         :stockout_events, :discrepancy_events,
+                         :discrepancy_rate, :updated_at)
                 """).bindparams(
                     id=str(uuid4()),
                     warehouse=row["warehouse"],
@@ -362,6 +369,7 @@ def load_upsert_results(aggregated: pd.DataFrame) -> int:
                     inbound_units=int(row["inbound_units_count"]),
                     outbound_orders=int(row["outbound_orders_count"]),
                     stockout_events=int(row["stockout_events_count"]),
+                    discrepancy_events=int(row["discrepancy_events_count"]),
                     discrepancy_rate=float(row["discrepancy_rate"]),
                     updated_at=now,
                 )
@@ -621,7 +629,7 @@ def run_pipeline_flow(
     start_time = datetime.now(timezone.utc)
 
     # Asegurar que las tablas de reporting existan
-    create_db_and_tables()
+    ensure_reporting_tables()
 
     # ── 1. Resolver fechas ────────────────────────────────────────────────
     now_utc = datetime.now(timezone.utc)

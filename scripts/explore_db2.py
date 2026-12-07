@@ -1,7 +1,7 @@
 """Check database more thoroughly - including Railway's telemetry data."""
 from __future__ import annotations
 from sqlmodel import Session, text
-from services.api.database import engine
+from services.database import engine
 
 import sys
 from pathlib import Path

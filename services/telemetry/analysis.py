@@ -18,7 +18,7 @@ import pandas as pd
 from sqlalchemy import DateTime, bindparam, text as sa_text
 from sqlalchemy.sql.elements import TextClause
 
-from services.api.database import engine
+from services.database import engine
 
 logger = logging.getLogger("uvicorn.error")
 

@@ -21,7 +21,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text as sa_text
 from sqlmodel import Session
 
-from services.api.database import engine
+from services.database import engine
 from services.main import app
 
 # ---------------------------------------------------------------------------
@@ -33,8 +33,8 @@ _HEADERS = {"Authorization": "Bearer test-token"}
 
 def _setup_reporting_tables():
     """Ensure reporting tables exist for the test DB."""
-    from services.api.database import create_db_and_tables
-    create_db_and_tables()
+    from services.database import ensure_reporting_tables
+    ensure_reporting_tables()
 
 
 def _count_kpi_rows() -> int:

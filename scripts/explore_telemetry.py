@@ -1,7 +1,7 @@
 """Explore telemetry_events table to understand available data for HITO 18."""
 from __future__ import annotations
 from sqlmodel import Session, text
-from services.api.database import engine
+from services.database import engine
 
 import json
 import sys

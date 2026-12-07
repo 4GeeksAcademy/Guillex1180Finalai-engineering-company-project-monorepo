@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import pandas as pd
 from sqlmodel import Session, text
-from services.api.database import engine
+from services.database import engine
 
 import sys
 from pathlib import Path

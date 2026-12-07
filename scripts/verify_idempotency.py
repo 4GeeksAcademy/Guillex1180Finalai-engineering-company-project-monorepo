@@ -1,7 +1,7 @@
 """Verify pipeline idempotency: run twice and check no duplicates."""
 from sqlmodel import Session
 from sqlalchemy import text as sa_text
-from services.api.database import engine
+from services.database import engine
 import subprocess
 import sys
 import os

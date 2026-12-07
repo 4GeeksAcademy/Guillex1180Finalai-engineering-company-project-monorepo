@@ -12,7 +12,7 @@ from services.job_runner import (
     has_processing_lock,
     start_run,
 )
-from services.api.database import create_db_and_tables, engine
+from services.database import engine, ensure_reporting_tables
 from sqlalchemy import text
 
 import csv
@@ -181,7 +181,7 @@ def run_pipeline(target_date: date) -> None:
 def run(target_date: date | None = None, *, db_engine=engine) -> bool:
     """Run a date once; return False for duplicate or locked invocations."""
     target = target_date or resolve_target_date()
-    create_db_and_tables()
+    ensure_reporting_tables()
 
     if has_completed_for_date(JOB_NAME, target, db_engine=db_engine):
         logger.info("status=skipped_duplicate target_date=%s", target)
