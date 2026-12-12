@@ -75,7 +75,8 @@ def volume_by_type_and_day(
         return []
 
     # Convertir timestamp a UTC
-    df["timestamp"] = pd.to_datetime(df["timestamp"], utc=True)
+    df["timestamp"] = pd.to_datetime(
+        df["timestamp"], utc=True, format="ISO8601")
     df["date"] = df["timestamp"].dt.strftime("%Y-%m-%d")
 
     # Agrupar por event_type y fecha
@@ -121,7 +122,8 @@ def error_rate_by_day(
         return []
 
     # Convertir timestamp a UTC
-    df["timestamp"] = pd.to_datetime(df["timestamp"], utc=True)
+    df["timestamp"] = pd.to_datetime(
+        df["timestamp"], utc=True, format="ISO8601")
     df["date"] = df["timestamp"].dt.strftime("%Y-%m-%d")
     df["is_error"] = (df["level"] == "error").astype(int)
 
@@ -185,7 +187,8 @@ def api_latency_stats(
         return []
 
     # Convertir timestamp a UTC
-    df["timestamp"] = pd.to_datetime(df["timestamp"], utc=True)
+    df["timestamp"] = pd.to_datetime(
+        df["timestamp"], utc=True, format="ISO8601")
     df["date"] = df["timestamp"].dt.strftime("%Y-%m-%d")
 
     # Agrupar por día y agregar métricas
@@ -241,7 +244,8 @@ def auth_failure_rate(
         return []
 
     # Convertir timestamp a UTC
-    df["timestamp"] = pd.to_datetime(df["timestamp"], utc=True)
+    df["timestamp"] = pd.to_datetime(
+        df["timestamp"], utc=True, format="ISO8601")
     df["date"] = df["timestamp"].dt.strftime("%Y-%m-%d")
 
     # Pivot: una fila por día con columnas failed / succeeded

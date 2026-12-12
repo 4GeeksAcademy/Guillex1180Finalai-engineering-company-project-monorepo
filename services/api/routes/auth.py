@@ -79,6 +79,7 @@ def _login(
         access_token=encoded_token,
         token_type="bearer",
         expires_in=expires_in,
+        user_uuid=user["id"],
     )
 
 

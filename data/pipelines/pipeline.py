@@ -118,8 +118,8 @@ def extract_business_events(
           AND te.timestamp < :end_date
         ORDER BY te.timestamp
     """).bindparams(
-        bindparam("start_date", type_=DateTime(timezone=True)),
-        bindparam("end_date", type_=DateTime(timezone=True)),
+        bindparam("start_date"),
+        bindparam("end_date"),
         ev_inbound=_EVT_INBOUND,
         ev_outbound=_EVT_OUTBOUND,
         ev_stockout=_EVT_STOCKOUT,
@@ -131,8 +131,8 @@ def extract_business_events(
             sql,
             conn,
             params={
-                "start_date": _parse_utc_datetime(start_date),
-                "end_date": _parse_utc_datetime(end_date),
+                "start_date": start_date,
+                "end_date": end_date,
             },
         )
 
@@ -442,9 +442,9 @@ def log_pipeline_run(
                  :records_processed, :status, :error_message, :details,
                  :created_at)
         """).bindparams(
-            bindparam("start_time", type_=DateTime(timezone=True)),
-            bindparam("end_time", type_=DateTime(timezone=True)),
-            bindparam("created_at", type_=DateTime(timezone=True)),
+            bindparam("start_time"),
+            bindparam("end_time"),
+            bindparam("created_at"),
             id=str(uuid4()),
             pipeline_name="weekly_warehouse_client_performance",
             start_time=start_time,

@@ -4,7 +4,7 @@
 		{
 			"label": "TrackFlow API (local dev)",
 			"type": "shell",
-			"command": "SUPABASE_DATABASE_URL='' INVENTORY_DATABASE_URL=sqlite:///./data/trackflow_inventory.db .venv/bin/python -m uvicorn services.api.main:app --host 0.0.0.0 --port 8000",
+			"command": "cd /workspaces/Guillex1180Finalai-engineering-company-project-monorepo && SUPABASE_DATABASE_URL='' INVENTORY_DATABASE_URL=sqlite:///./data/trackflow_inventory.db TINYDB_PATH=/workspaces/Guillex1180Finalai-engineering-company-project-monorepo/data/tinydb.json .venv/bin/python -m uvicorn services.api.main:app --host 0.0.0.0 --port 8000",
 			"isBackground": true,
 			"problemMatcher": []
 		},
@@ -39,7 +39,7 @@
 		{
 			"label": "TrackFlow API (local SQLite no-supabase)",
 			"type": "shell",
-			"command": "SUPABASE_DATABASE_URL='' DATABASE_URL='' INVENTORY_DATABASE_URL=sqlite:///./data/trackflow_inventory.db .venv/bin/python -m uvicorn services.api.main:app --host 0.0.0.0 --port 8000",
+			"command": "cd /workspaces/Guillex1180Finalai-engineering-company-project-monorepo && SUPABASE_DATABASE_URL='' DATABASE_URL='' INVENTORY_DATABASE_URL=sqlite:///./data/trackflow_inventory.db TINYDB_PATH=/workspaces/Guillex1180Finalai-engineering-company-project-monorepo/data/tinydb.json .venv/bin/python -m uvicorn services.api.main:app --host 0.0.0.0 --port 8000",
 			"isBackground": true,
 			"group": "none"
 		},

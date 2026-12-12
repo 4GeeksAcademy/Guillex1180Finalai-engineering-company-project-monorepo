@@ -80,7 +80,8 @@ def test_export_csv_is_date_filtered_and_not_overwritten(tmp_path, db_engine, mo
 
 def test_success_and_duplicate_are_idempotent(db_engine, monkeypatch):
     target = date(2026, 2, 3)
-    monkeypatch.setattr(nightly_export, "create_db_and_tables", lambda: None)
+    monkeypatch.setattr(
+        nightly_export, "ensure_reporting_tables", lambda: None)
     exports: list[date] = []
     pipelines: list[date] = []
     monkeypatch.setattr(
@@ -105,7 +106,8 @@ def test_success_and_duplicate_are_idempotent(db_engine, monkeypatch):
 
 def test_pipeline_failure_transitions_to_failed_and_can_retry(db_engine, monkeypatch):
     target = date(2026, 2, 3)
-    monkeypatch.setattr(nightly_export, "create_db_and_tables", lambda: None)
+    monkeypatch.setattr(
+        nightly_export, "ensure_reporting_tables", lambda: None)
     monkeypatch.setattr(
         nightly_export, "export_telemetry_csv", lambda *args, **kwargs: None
     )
@@ -133,7 +135,8 @@ def test_success_state_persistence_failure_is_recorded_as_failed(
     db_engine, monkeypatch
 ):
     target = date(2026, 2, 3)
-    monkeypatch.setattr(nightly_export, "create_db_and_tables", lambda: None)
+    monkeypatch.setattr(
+        nightly_export, "ensure_reporting_tables", lambda: None)
     monkeypatch.setattr(
         nightly_export, "export_telemetry_csv", lambda *args, **kwargs: None
     )
@@ -210,7 +213,8 @@ def test_scheduler_next_run_uses_utc_and_rolls_over_after_scheduled_time():
 
 def test_failure_to_persist_terminal_state_is_critical(db_engine, monkeypatch, caplog):
     target = date(2026, 2, 3)
-    monkeypatch.setattr(nightly_export, "create_db_and_tables", lambda: None)
+    monkeypatch.setattr(
+        nightly_export, "ensure_reporting_tables", lambda: None)
     monkeypatch.setattr(
         nightly_export, "export_telemetry_csv", lambda *args, **kwargs: None
     )
