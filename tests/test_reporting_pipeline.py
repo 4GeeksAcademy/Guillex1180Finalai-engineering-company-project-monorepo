@@ -12,6 +12,9 @@ from __future__ import annotations
 
 import json
 import os
+
+# Must be set before importing services.main so that JWT auth works
+os.environ.setdefault("SECRET_KEY", "test-jwt-signing-key-at-least-32-bytes")
 from datetime import datetime, timezone, timedelta
 from uuid import uuid4
 from unittest.mock import patch
@@ -344,7 +347,8 @@ class TestReportingEndpoints:
     """Verify the 3 reporting endpoints work correctly."""
 
     @pytest.fixture(autouse=True)
-    def setup(self):
+    def setup(self, monkeypatch):
+        monkeypatch.setenv("SECRET_KEY", "test-jwt-signing-key-at-least-32-bytes")
         _setup_reporting_tables()
 
         # Insert test data and run pipeline

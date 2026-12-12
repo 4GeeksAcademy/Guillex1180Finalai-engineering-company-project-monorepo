@@ -213,6 +213,7 @@ class AccessTokenResponse(BaseModel):
     access_token: str
     token_type: Literal["bearer"] = "bearer"
     expires_in: int
+    user_uuid: str
 
 
 class AuthMeResponse(BaseModel):
