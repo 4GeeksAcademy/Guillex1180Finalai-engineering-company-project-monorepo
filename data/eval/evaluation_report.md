@@ -6,7 +6,7 @@
 
 ### Evidencia
 
-La brecha entre error de entrenamiento (2,329 EUR) y validación (5,044 EUR) es de 2,715 EUR (ratio 1.17x), y se mantiene amplia incluso al 100% de los datos. Esto indica que el modelo memoriza ruido de entrenamiento y no generaliza bien.
+La brecha entre error de entrenamiento (10,723 EUR) y validación (38,304 EUR) es de 27,581 EUR (ratio 2.57x), y se mantiene amplia incluso al 100% de los datos. Esto indica que el modelo memoriza ruido de entrenamiento y no generaliza bien.
 
 ### Acción correctiva recomendada
 
@@ -32,22 +32,22 @@ que ningún lag mira hacia adelante en el tiempo.
 
 | Fold | Train size | Val size | MAE val (EUR) | RMSE val (EUR) | RMSE (% avg) |
 |------|-----------|---------|--------------|---------------|-------------|
-| 1 | 4 | 4 | 24,676 | 28,606 | 3.4% |
-| 2 | 20 | 4 | 115,250 | 131,512 | 12.7% |
-| 3 | 36 | 4 | 44,431 | 49,601 | 5.1% |
-| 4 | 52 | 4 | 34,812 | 42,039 | 4.0% |
-| 5 | 68 | 4 | 165,242 | 167,527 | 12.6% |
+| 1 | 4 | 4 | 25,512 | 37,359 | 4.5% |
+| 2 | 20 | 4 | 213,030 | 253,749 | 24.5% |
+| 3 | 36 | 4 | 25,166 | 28,460 | 2.9% |
+| 4 | 52 | 4 | 57,579 | 65,072 | 6.3% |
+| 5 | 68 | 4 | 187,000 | 193,012 | 14.5% |
 
 
 ### Métricas agregadas (media ± std)
 
 | Métrica | Media (EUR) | Desviación estándar (EUR) |
 |---------|------------|--------------------------|
-| MAE train | 74 | 27 |
-| MAE val | 76,882 | 60,885 |
-| RMSE train | 116 | 44 |
-| RMSE val | 83,857 | 61,739 |
-| RMSE val (% avg) | 7.6% | — |
+| MAE train | 13,205 | 17,992 |
+| MAE val | 101,657 | 91,213 |
+| RMSE train | 16,849 | 19,168 |
+| RMSE val | 115,531 | 101,668 |
+| RMSE val (% avg) | 10.5% | — |
 
 > **Nota:** La desviación estándar refleja la estabilidad del modelo ante cambios en 
 > la ventana de entrenamiento. Valores altos de std indican sensibilidad a qué porción 
@@ -65,11 +65,11 @@ que ningún lag mira hacia adelante en el tiempo.
 
 | Fracción | Tamaño train | Error train (EUR) | Error val (EUR) |
 |---------|-------------|------------------|----------------|
-| 20% | 7 | 289 | 522,643 |
-| 40% | 26 | 351 | 277,355 |
-| 60% | 45 | 756 | 219,711 |
-| 80% | 64 | 1,076 | 140,512 |
-| 100% | 84 | 2,329 | 5,044 |
+| 20% | 7 | 30,272 | 507,859 |
+| 40% | 26 | 5,844 | 346,488 |
+| 60% | 45 | 6,275 | 257,132 |
+| 80% | 64 | 8,034 | 159,523 |
+| 100% | 84 | 10,723 | 38,304 |
 
 ---
 
@@ -81,11 +81,11 @@ Para TrackFlow, **sobreestimar las ventas es más costoso que subestimarlas**: u
 
 ### Resultados consolidados
 
-- **MAE val:** 76,882 ± 60,885 EUR
-- **RMSE val:** 83,857 ± 61,739 EUR (7.6% del ingreso promedio)
+- **MAE val:** 101,657 ± 91,213 EUR
+- **RMSE val:** 115,531 ± 101,668 EUR (10.5% del ingreso promedio)
 - **Revenue promedio mensual (referencia):** ~770,000 EUR
 
-Con un MAE de 76,882 ± 60,885 EUR (10.0% del ingreso mensual promedio), el error del modelo está dentro de un rango manejable para la operación. Un error de esta magnitud permite a TrackFlow planificar capacidad con un colchón razonable sin incurrir en sobrecostos excesivos.
+Con un MAE de 101,657 ± 91,213 EUR (13.2% del ingreso mensual promedio), el error del modelo está dentro de un rango manejable para la operación. Un error de esta magnitud permite a TrackFlow planificar capacidad con un colchón razonable sin incurrir en sobrecostos excesivos.
 
 ---
 

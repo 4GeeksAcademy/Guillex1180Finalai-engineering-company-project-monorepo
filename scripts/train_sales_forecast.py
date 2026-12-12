@@ -331,10 +331,14 @@ def main():
 
     model = xgb.XGBRegressor(
         n_estimators=300,
-        max_depth=5,
+        max_depth=3,
         learning_rate=0.05,
         subsample=0.8,
         colsample_bytree=0.8,
+        reg_alpha=1.0,
+        reg_lambda=3.0,
+        gamma=0.3,
+        min_child_weight=5,
         random_state=RANDOM_STATE,
         verbosity=0,
     )

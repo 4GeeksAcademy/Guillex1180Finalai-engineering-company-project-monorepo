@@ -190,13 +190,17 @@ def time_series_cv(df_96: pd.DataFrame, n_splits: int = 5):
         X_train_scaled = scaler.fit_transform(X_train)
         X_val_scaled = scaler.transform(X_val)
 
-        # Entrenar
+        # Entrenar (con regularización aumentada para reducir overfitting)
         model = xgb.XGBRegressor(
             n_estimators=300,
-            max_depth=5,
+            max_depth=3,
             learning_rate=0.05,
             subsample=0.8,
             colsample_bytree=0.8,
+            reg_alpha=1.0,
+            reg_lambda=3.0,
+            gamma=0.3,
+            min_child_weight=5,
             random_state=RANDOM_STATE,
             verbosity=0,
         )
@@ -302,10 +306,14 @@ def learning_curve(df_96: pd.DataFrame, n_splits: int = 5):
 
         model = xgb.XGBRegressor(
             n_estimators=200,
-            max_depth=4,
+            max_depth=3,
             learning_rate=0.05,
             subsample=0.8,
             colsample_bytree=0.8,
+            reg_alpha=1.0,
+            reg_lambda=3.0,
+            gamma=0.3,
+            min_child_weight=5,
             random_state=RANDOM_STATE,
             verbosity=0,
         )
