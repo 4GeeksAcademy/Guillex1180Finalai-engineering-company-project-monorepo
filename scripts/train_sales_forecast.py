@@ -312,7 +312,8 @@ def main():
     scaler = StandardScaler()
     X_train_scaled = scaler.fit_transform(X_train)
     X_test_scaled = scaler.transform(X_test_clean)
-    print(f"[SCALE] Variables escaladas con StandardScaler ({len(feature_cols)} features)")
+    print(
+        f"[SCALE] Variables escaladas con StandardScaler ({len(feature_cols)} features)")
 
     n_dropped_train = len(train_feats) - len(X_train)
     n_dropped_test = len(test_feats) - len(X_test_clean)
@@ -323,7 +324,8 @@ def main():
         print(f"[INFO] {n_dropped_test} filas test con NaN eliminadas")
 
     # Entrenar XGBoost
-    print(f"\n[TRAIN] Entrenando XGBoost con {X_train_scaled.shape[1]} features...")
+    print(
+        f"\n[TRAIN] Entrenando XGBoost con {X_train_scaled.shape[1]} features...")
     print(f"        Train: {len(X_train_scaled)} muestras")
     print(f"        Test:  {len(X_test_scaled)} muestras")
 
