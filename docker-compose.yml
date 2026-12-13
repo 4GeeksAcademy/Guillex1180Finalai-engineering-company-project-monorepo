@@ -46,6 +46,7 @@ services:
       TINYDB_PATH: /data/trackflow_users.json
       BACKOFFICE_CORS_ORIGINS: ${BACKOFFICE_CORS_ORIGINS:-http://localhost:3000,http://localhost:3001}
       REDIS_URL: redis://redis:6379/0
+      QDRANT_URL: http://qdrant:6333
     ports:
       - "8000:8000"
     volumes:
@@ -140,6 +141,17 @@ services:
     networks:
       - trackflow-network
 
+  qdrant:
+    image: qdrant/qdrant:latest
+    init: true
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant_storage:/qdrant/storage
+    networks:
+      - trackflow-network
+
 networks:
   trackflow-network:
     name: trackflow-network
@@ -151,3 +163,4 @@ volumes:
   application_next:
   backoffice_next:
   trackflow_data:
+  qdrant_storage:
