@@ -8,7 +8,6 @@ Uso:
 
 from __future__ import annotations
 
-import hashlib
 import logging
 import os
 import sys
@@ -32,6 +31,14 @@ DOCS_DIR = Path(__file__).resolve().parent.parent.parent / \
 BATCH_SIZE = 32
 MIN_CHUNK_LENGTH = 80
 
+# Documentos fuente del BRIEFING (excluir company-overview que no está en el brief)
+SOURCE_DOCUMENTS = [
+    "trackflow-sla-delivery.es.md",
+    "trackflow-returns-policy.es.md",
+    "trackflow-carrier-coverage.es.md",
+    "trackflow-storage-pricing.es.md",
+]
+
 # Namespace UUID para derivar IDs deterministas del texto
 _NS = uuid.uuid5(uuid.NAMESPACE_DNS, "trackflow.ai")
 
@@ -39,6 +46,63 @@ _NS = uuid.uuid5(uuid.NAMESPACE_DNS, "trackflow.ai")
 def _point_id(text: str) -> str:
     """UUID determinista basado en el contenido del chunk."""
     return str(uuid.uuid5(_NS, text))
+
+
+def _get_source_document_alias(filename: str) -> str:
+    """Convierte nombre de archivo al alias del BRIEFING."""
+    mapping = {
+        "trackflow-sla-delivery.es.md": "sla-delivery",
+        "trackflow-returns-policy.es.md": "returns-policy",
+        "trackflow-carrier-coverage.es.md": "carrier-coverage",
+        "trackflow-storage-pricing.es.md": "storage-pricing",
+        "trackflow-company-overview.es.md": "company-overview",
+    }
+    return mapping.get(filename, filename.replace(".es.md", "").replace(".md", ""))
+
+
+def _parse_chunks(text: str) -> list[str]:
+    """
+    Divide un documento markdown en chunks semánticos.
+
+    Usa el doble salto de línea (párrafo) como separador natural.
+    Si un párrafo es muy corto (< MIN_CHUNK_LENGTH), se fusiona con
+    el siguiente. Si es muy largo, se queda solo.
+    """
+    lines = text.split("\n")
+    paragraphs = []
+    current = []
+
+    for line in lines:
+        stripped = line.strip()
+        if not stripped:
+            if current:
+                paragraphs.append("\n".join(current))
+                current = []
+        else:
+            # Saltar el título principal (#)
+            if stripped.startswith("# ") and not current:
+                continue
+            current.append(line)
+
+    if current:
+        paragraphs.append("\n".join(current))
+
+    # Fusionar párrafos cortos con el siguiente
+    merged = []
+    for p in paragraphs:
+        p = p.strip()
+        if not p:
+            continue
+        if len(p) < MIN_CHUNK_LENGTH and merged:
+            merged[-1] = merged[-1] + "\n\n" + p
+        else:
+            merged.append(p)
+
+    # Si no hay chunks, devolver todo el texto
+    if not merged and text.strip():
+        merged = [text.strip()]
+
+    return merged
 
 
 # Modelo de embeddings (lazy singleton)
@@ -56,35 +120,6 @@ def _get_embedding_model():
     return _model
 
 
-def _parse_markdown_sections(text: str) -> list[str]:
-    """Divide un documento markdown en chunks basados en secciones ##."""
-    lines = text.split("\n")
-    chunks: list[str] = []
-    current_section: list[str] = []
-    in_section = False
-
-    for line in lines:
-        if line.startswith("## "):
-            if in_section and current_section:
-                chunk = "\n".join(current_section).strip()
-                if len(chunk) >= MIN_CHUNK_LENGTH:
-                    chunks.append(chunk)
-            current_section = [line]
-            in_section = True
-        elif in_section:
-            current_section.append(line)
-
-    if in_section and current_section:
-        chunk = "\n".join(current_section).strip()
-        if len(chunk) >= MIN_CHUNK_LENGTH:
-            chunks.append(chunk)
-
-    if not chunks and text.strip():
-        chunks.append(text.strip())
-
-    return chunks
-
-
 def embed(text: str) -> list[float]:
     """Genera embedding para un texto."""
     model = _get_embedding_model()
@@ -93,8 +128,16 @@ def embed(text: str) -> list[float]:
     return []
 
 
+def _get_first_heading(text: str) -> str:
+    """Extrae el primer título # del texto."""
+    for line in text.split("\n"):
+        if line.startswith("# "):
+            return line[2:].strip()
+    return ""
+
+
 def setup(*, force_recreate: bool = False) -> int:
-    """Indexa todos los documentos de company-knowledge-base en Qdrant."""
+    """Indexa los documentos fuente del BRIEFING en Qdrant."""
     client = QdrantClient(url=QDRANT_URL)
     model = _get_embedding_model()
 
@@ -116,20 +159,30 @@ def setup(*, force_recreate: bool = False) -> int:
         logger.info("Colección %s creada (%d dims, COSINE)",
                     COLLECTION_NAME, VECTOR_SIZE)
 
-    md_files = sorted(DOCS_DIR.glob("*.md"))
-    if not md_files:
-        logger.warning("No se encontraron archivos .md en %s", DOCS_DIR)
-        return 0
-
+    # Indexar solo los documentos del BRIEFING
     all_chunks: list[dict] = []
-    for md_path in md_files:
+    for filename in SOURCE_DOCUMENTS:
+        md_path = DOCS_DIR / filename
+        if not md_path.exists():
+            logger.warning("Documento no encontrado: %s", filename)
+            continue
+
         text = md_path.read_text(encoding="utf-8")
-        sections = _parse_markdown_sections(text)
-        logger.info("  %s → %d chunks", md_path.name, len(sections))
-        for chunk_text in sections:
+        sections = _parse_chunks(text)
+        source_alias = _get_source_document_alias(filename)
+        section_title = _get_first_heading(text)
+
+        logger.info("  %s → %d chunks", filename, len(sections))
+
+        for idx, chunk_text in enumerate(sections):
             all_chunks.append({
                 "text": chunk_text,
-                "source": md_path.name,
+                "source": filename,
+                "source_document": source_alias,
+                "section": section_title,
+                "company": "trackflow",
+                "language": "es",
+                "chunk_index": idx,
             })
 
     if not all_chunks:
@@ -146,11 +199,20 @@ def setup(*, force_recreate: bool = False) -> int:
 
         points = []
         for idx, (c, emb) in enumerate(zip(batch, embeddings_list)):
+            payload = {
+                "text": c["text"],
+                "source": c["source"],
+                "source_document": c["source_document"],
+                "section": c["section"],
+                "company": c["company"],
+                "language": c["language"],
+                "chunk_index": c["chunk_index"],
+            }
             points.append(
                 models.PointStruct(
                     id=_point_id(c["text"]),
                     vector=emb.tolist(),
-                    payload={"text": c["text"], "source": c["source"]},
+                    payload=payload,
                 )
             )
 

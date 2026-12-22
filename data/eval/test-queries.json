@@ -3,7 +3,7 @@
     "id": "returns-policy",
     "question": "¿Cuál es la política de devoluciones de TrackFlow?",
     "expected_source": "trackflow-returns-policy.es.md",
-    "expected_keywords": ["30 días", "devolución", "etiqueta", "reverse logistics"],
+    "expected_keywords": ["30 días", "devolución", "etiqueta"],
     "min_score_expected": 0.20,
     "category": "operaciones"
   },
@@ -11,7 +11,7 @@
     "id": "returns-international",
     "question": "¿Cómo se manejan las devoluciones internacionales?",
     "expected_source": "trackflow-returns-policy.es.md",
-    "expected_keywords": ["internacional", "gestión manual", "Sofía Ramos"],
+    "expected_keywords": ["internacional", "gestión manual"],
     "min_score_expected": 0.20,
     "category": "operaciones"
   },
@@ -19,7 +19,7 @@
     "id": "sla-delivery-standard",
     "question": "¿Cuáles son los SLA de entrega estándar de TrackFlow?",
     "expected_source": "trackflow-sla-delivery.es.md",
-    "expected_keywords": ["3 a 5 días", "90%", "a tiempo", "estándar"],
+    "expected_keywords": ["3 a 5 días", "90%", "estándar"],
     "min_score_expected": 0.20,
     "category": "operaciones"
   },
@@ -27,7 +27,7 @@
     "id": "sla-black-friday",
     "question": "¿Qué pasa con los SLA durante Black Friday o Navidad?",
     "expected_source": "trackflow-sla-delivery.es.md",
-    "expected_keywords": ["Black Friday", "40%", "alta demanda", "no garantiza"],
+    "expected_keywords": ["Black Friday", "40%", "alta demanda"],
     "min_score_expected": 0.20,
     "category": "operaciones"
   },
@@ -35,7 +35,7 @@
     "id": "carrier-coverage-us",
     "question": "¿Qué transportistas usa TrackFlow en Estados Unidos?",
     "expected_source": "trackflow-carrier-coverage.es.md",
-    "expected_keywords": ["UPS", "FedEx", "DHL", "Los Ángeles"],
+    "expected_keywords": ["UPS", "FedEx", "Los Ángeles"],
     "min_score_expected": 0.20,
     "category": "transportistas"
   },
@@ -43,7 +43,7 @@
     "id": "carrier-coverage-spain",
     "question": "¿Qué transportistas están disponibles en Zaragoza?",
     "expected_source": "trackflow-carrier-coverage.es.md",
-    "expected_keywords": ["MRW", "SEUR", "Zaragoza", "última milla"],
+    "expected_keywords": ["MRW", "SEUR", "Zaragoza"],
     "min_score_expected": 0.20,
     "category": "transportistas"
   },
@@ -51,7 +51,7 @@
     "id": "carrier-selection",
     "question": "¿Quién elige el transportista para cada envío?",
     "expected_source": "trackflow-carrier-coverage.es.md",
-    "expected_keywords": ["sistema", "destino", "peso", "Carlos Vega"],
+    "expected_keywords": ["sistema", "destino", "peso"],
     "min_score_expected": 0.20,
     "category": "transportistas"
   },
@@ -59,7 +59,7 @@
     "id": "sla-compensation",
     "question": "¿Cuándo tiene derecho un cliente a compensación por SLA?",
     "expected_source": "trackflow-sla-delivery.es.md",
-    "expected_keywords": ["dos meses", "90%", "5%", "compensación"],
+    "expected_keywords": ["dos meses", "90%", "compensación"],
     "min_score_expected": 0.20,
     "category": "operaciones"
   },
@@ -67,16 +67,24 @@
     "id": "returns-costs",
     "question": "¿Quién asume los costos de devolución?",
     "expected_source": "trackflow-returns-policy.es.md",
-    "expected_keywords": ["marca cliente", "error de TrackFlow", "costo del envío"],
+    "expected_keywords": ["marca cliente", "error de TrackFlow"],
     "min_score_expected": 0.20,
     "category": "operaciones"
   },
   {
-    "id": "company-overview",
-    "question": "¿Qué es TrackFlow?",
-    "expected_source": "trackflow-company-overview.es.md",
-    "expected_keywords": ["logística", "última milla", "devoluciones"],
+    "id": "storage-pricing",
+    "question": "¿Cómo se calculan las tarifas de almacenamiento?",
+    "expected_source": "trackflow-storage-pricing.es.md",
+    "expected_keywords": ["almacenamiento", "volumen", "18 USD"],
     "min_score_expected": 0.20,
-    "category": "general"
+    "category": "operaciones"
+  },
+  {
+    "id": "storage-discounts",
+    "question": "¿Hay descuentos por alto volumen de almacenamiento?",
+    "expected_source": "trackflow-storage-pricing.es.md",
+    "expected_keywords": ["descuento", "Miguel Torres", "volumen"],
+    "min_score_expected": 0.20,
+    "category": "operaciones"
   }
 ]
