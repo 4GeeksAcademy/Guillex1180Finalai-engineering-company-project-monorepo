@@ -37,6 +37,7 @@ from services.agent.graph import (
     error_response,
     route_after_validate,
     route_after_retrieve,
+    _classify_question,
 )
 
 
@@ -53,6 +54,9 @@ def base_state() -> AgentState:
         "answer": "",
         "error": None,
         "trace": [],
+        "incident_result": None,
+        "inventory_result": None,
+        "routing_decision": "rag",
     }
 
 

@@ -30,6 +30,8 @@ from services.api.telemetry import record_event
 from sqlmodel import Session
 from services.routers.incidents import router as incidents_router
 from services.routers.inventory import router as inventory_router
+from services.routers.incidents_store import router as incidents_store_router
+from services.incidents_store import ensure_incidents_seeded
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -45,6 +47,11 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
             logger.info("Seeded %d telemetry events for development", inserted)
     except Exception:
         logger.warning("Telemetry seed skipped (non-fatal)", exc_info=True)
+    # Seed incidents from CSV into TinyDB (idempotent)
+    try:
+        ensure_incidents_seeded()
+    except Exception:
+        logger.warning("Incidents seed skipped (non-fatal)", exc_info=True)
     yield
 
 
@@ -154,6 +161,7 @@ class StatusResponse(BaseModel):
 app.include_router(telemetry_router)
 app.include_router(inventory_router)
 app.include_router(incidents_router)
+app.include_router(incidents_store_router)
 app.include_router(suppliers_router)
 app.include_router(users_router)
 app.include_router(profiles_router)

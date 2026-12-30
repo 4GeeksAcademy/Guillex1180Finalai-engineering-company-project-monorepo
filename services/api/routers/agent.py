@@ -48,6 +48,9 @@ class AgentQueryResponse(BaseModel):
     answer: str
     trace: list[TraceEntry] = []
     formatted_trace: str = ""
+    routing_decision: str = "rag"
+    tool_used: bool = False
+    tool_type: str | None = None
 
 
 class AgentHealthResponse(BaseModel):
@@ -90,6 +93,9 @@ async def agent_query(req: AgentQueryRequest):
         "answer": "",
         "error": None,
         "trace": [],
+        "incident_result": None,
+        "inventory_result": None,
+        "routing_decision": "rag",
     }
 
     try:
@@ -103,12 +109,27 @@ async def agent_query(req: AgentQueryRequest):
 
     trace = result.get("trace", [])
     formatted = format_trace(trace)
+    routing = result.get("routing_decision", "rag")
+    incident_used = result.get("incident_result") is not None
+    inventory_used = result.get("inventory_result") is not None
+
+    tool_type = None
+    if incident_used or inventory_used:
+        types = []
+        if incident_used:
+            types.append("incidents")
+        if inventory_used:
+            types.append("inventory")
+        tool_type = "+".join(types)
 
     return AgentQueryResponse(
         question=req.question,
         answer=result.get("answer", ""),
         trace=[TraceEntry(**t) for t in trace],
         formatted_trace=formatted,
+        routing_decision=routing,
+        tool_used=incident_used or inventory_used,
+        tool_type=tool_type,
     )
 
 
