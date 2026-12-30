@@ -1,0 +1,1 @@
+"""TrackFlow MCP Server — exposes company tools via MCP protocol with OAuth."""

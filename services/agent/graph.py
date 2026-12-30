@@ -1,21 +1,22 @@
 """
 services/agent/graph.py — Grafo LangGraph del agente de soporte TrackFlow.
 
-Flujo (HITO 28 — Parte 2):
+Flujo (HITO 28 — Parte 2, HITO 29 — MCP Client):
   1. validate_input: valida que la pregunta no esté vacía
   2. route_question (arista condicional): decide qué fuente(s) usar
      → tool_incidents: si la pregunta es sobre tickets/incidentes
      → retrieve_knowledge: si es sobre políticas/conocimiento
      → Ambos pueden ejecutarse en paralelo o secuencial según la pregunta
   3. retrieve_knowledge: ejecuta retrieve() del pipeline RAG existente
-  4. tool_incidents: consulta el gestor de incidentes en tiempo real
+  4. tool_incidents: consulta el gestor de incidentes vía MCP Client (langchain-mcp-adapters)
   5. tool_inventory: consulta el gestor de inventario en tiempo real
   6. generate_response: sintetiza la respuesta combinando fuentes
   7. error_response / no_context_response: rutas de fallback
 
 Cada tool:
   - Tiene contrato tipado de entrada/salida
-  - Lee de servicios reales (nunca datos simulados)
+  - HITO 29: incident_tools se comunica vía MCP Client (langchain-mcp-adapters)
+    en lugar de llamadas directas a TinyDB
   - Es de solo lectura
   - Tiene timeout explícito (5s)
   - Tiene ruta de fallback verificable
@@ -172,10 +173,14 @@ def retrieve_knowledge(state: AgentState) -> AgentState:
 
 
 def tool_incidents(state: AgentState) -> AgentState:
-    """Ejecuta la tool de consulta de incidentes.
+    """Ejecuta la tool de consulta de incidentes vía MCP Client.
+
+    HITO 29: Ahora se comunica con el MCP Server de TrackFlow
+    usando langchain-mcp-adapters (MultiServerMCPClient + SSE),
+    en lugar de llamar directamente a TinyDB.
 
     Analiza la pregunta del usuario y decide si consultar por ID
-    específico o buscar con filtros. Lee del gestor de incidentes real.
+    específico o buscar con filtros.
     """
     question = state["question"].lower()
     _log_trace(state, "tool_incidents", f"Analizando: '{question[:60]}...'")

@@ -1,6 +1,9 @@
 """Tool for querying the TrackFlow incident management system.
 
-Read-only: queries incident data via TinyDB (in-process) or HTTP.
+HITO 29: Reemplaza las llamadas directas a TinyDB por llamadas al
+MCP Server de TrackFlow usando langchain-mcp-adapters como cliente.
+
+Read-only: queries incident data via MCP protocol.
 Has explicit timeout and fallback response on failure.
 """
 
@@ -11,7 +14,8 @@ from typing import Any, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from services.incidents_store import get_incident, list_incidents
+# HITO 29: Import MCP client instead of direct TinyDB
+from services.agent.tools.mcp_client import call_mcp_tool
 
 logger = logging.getLogger(__name__)
 
@@ -87,7 +91,7 @@ class IncidentOutput(BaseModel):
 def query_incident_by_id(incident_id: str) -> IncidentOutput:
     """Query a single incident by its ID.
 
-    Reads from the real TinyDB incident store — never simulated data.
+    HITO 29: Uses MCP Client (langchain-mcp-adapters) instead of direct TinyDB.
     Has explicit timeout and fallback on failure.
     """
     logger.info(
@@ -105,10 +109,22 @@ def query_incident_by_id(incident_id: str) -> IncidentOutput:
     signal.alarm(TOOL_TIMEOUT_SECONDS)
 
     try:
-        incident = get_incident(incident_id)
+        # HITO 29: Call MCP server instead of direct TinyDB
+        result = call_mcp_tool("incidents.get", {"incident_id": incident_id})
         signal.alarm(0)
 
-        if incident is None:
+        if not result.get("success"):
+            error = result.get("error", "unknown")
+            message = result.get("message", f"No se encontró el incidente {incident_id}.")
+            return IncidentOutput(
+                success=False,
+                total=0,
+                error=error,
+                message=message,
+            )
+
+        data = result.get("data")
+        if data is None:
             return IncidentOutput(
                 success=False,
                 total=0,
@@ -116,7 +132,7 @@ def query_incident_by_id(incident_id: str) -> IncidentOutput:
                 message=f"No se encontró el incidente {incident_id}.",
             )
 
-        record = IncidentRecord(**incident)
+        record = IncidentRecord(**data)
         return IncidentOutput(
             success=True,
             data=[record],
@@ -157,7 +173,7 @@ def search_incidents(
 ) -> IncidentOutput:
     """Search incidents with optional filters.
 
-    Reads from the real TinyDB incident store — never simulated data.
+    HITO 29: Uses MCP Client (langchain-mcp-adapters) instead of direct TinyDB.
     Has explicit timeout and fallback on failure.
     """
     logger.info(
@@ -177,31 +193,35 @@ def search_incidents(
     signal.alarm(TOOL_TIMEOUT_SECONDS)
 
     try:
-        items = list_incidents(
-            status=status,
-            category=category,
-            country=country,
-            limit=limit,
-            offset=offset,
-        )
-        total = len(items)  # approximate, from the filtered list
+        # HITO 29: Call MCP server instead of direct TinyDB
+        result = call_mcp_tool("incidents.list", {
+            "status": status,
+            "category": category,
+            "country": country,
+            "limit": limit,
+            "offset": offset,
+        })
         signal.alarm(0)
 
-        # Use count_incidents for accurate total
-        from services.incidents_store import count_incidents
-        actual_total = count_incidents(
-            status=status,
-            category=category,
-            country=country,
-        )
+        if not result.get("success"):
+            error = result.get("error", "unknown")
+            message = result.get("message", "Error al buscar incidentes.")
+            return IncidentOutput(
+                success=False,
+                total=0,
+                error=error,
+                message=message,
+            )
 
-        records = [IncidentRecord(**i) for i in items]
+        data = result.get("data", [])
+        total = result.get("total", len(data))
+        records = [IncidentRecord(**i) for i in data]
 
         return IncidentOutput(
             success=True,
             data=records,
-            total=actual_total,
-            message=f"Se encontraron {actual_total} incidentes "
+            total=total,
+            message=f"Se encontraron {total} incidentes "
             f"(mostrando {len(records)}).",
         )
 

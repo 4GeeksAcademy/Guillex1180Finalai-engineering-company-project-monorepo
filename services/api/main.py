@@ -31,6 +31,7 @@ from sqlmodel import Session
 from services.routers.incidents import router as incidents_router
 from services.routers.inventory import router as inventory_router
 from services.routers.incidents_store import router as incidents_store_router
+from services.routers.incidents_mgmt import router as incidents_mgmt_router
 from services.incidents_store import ensure_incidents_seeded
 
 logger = logging.getLogger("uvicorn.error")
@@ -162,6 +163,7 @@ app.include_router(telemetry_router)
 app.include_router(inventory_router)
 app.include_router(incidents_router)
 app.include_router(incidents_store_router)
+app.include_router(incidents_mgmt_router)
 app.include_router(suppliers_router)
 app.include_router(users_router)
 app.include_router(profiles_router)

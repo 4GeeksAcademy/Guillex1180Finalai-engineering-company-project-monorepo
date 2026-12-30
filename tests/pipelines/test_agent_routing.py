@@ -115,8 +115,32 @@ class TestAgentRouting:
         )
 
     def test_incident_result_has_data(self):
-        """Pregunta sobre incidente específico debe devolver datos reales."""
-        result = run_agent("¿Qué pasó con el incidente TRF-0000001?")
+        """Pregunta sobre incidente específico debe devolver datos reales.
+        
+        HITO 29: Ahora usa MCP Client — mockeamos call_mcp_tool para
+        no depender de un MCP Server en ejecución durante los tests.
+        """
+        mock_incident_data = {
+            "incident_id": "TRF-0000001",
+            "date": "2024-01-15",
+            "country": "US",
+            "customer_type": "business",
+            "tracking_number": "1Z999AA10123456784",
+            "carrier": "fedex",
+            "category": "LOST_PARCEL",
+            "description": "Package not delivered",
+            "status": "OPEN",
+            "customer_email": "test@example.com",
+            "satisfaction_score": "",
+        }
+        with patch("services.agent.tools.incidents.call_mcp_tool") as mock_call:
+            mock_call.return_value = {
+                "success": True,
+                "data": mock_incident_data,
+                "error": None,
+            }
+            result = run_agent("¿Qué pasó con el incidente TRF-0000001?")
+        
         incident_result = result.get("incident_result")
 
         assert incident_result is not None, "Debería haber incident_result"
@@ -139,8 +163,19 @@ class TestAgentFallback:
     """Verifica que el agente maneje fallos de tools correctamente."""
 
     def test_fallback_on_nonexistent_incident(self):
-        """Incidente inexistente debe devolver fallback honesto, no inventado."""
-        result = run_agent("¿Qué pasó con el incidente TRF-9999999?")
+        """Incidente inexistente debe devolver fallback honesto, no inventado.
+        
+        HITO 29: Ahora usa MCP Client — mockeamos call_mcp_tool.
+        """
+        with patch("services.agent.tools.incidents.call_mcp_tool") as mock_call:
+            mock_call.return_value = {
+                "success": False,
+                "data": None,
+                "error": "not_found",
+                "message": "No se encontró el incidente TRF-9999999.",
+            }
+            result = run_agent("¿Qué pasó con el incidente TRF-9999999?")
+        
         incident_result = result.get("incident_result")
 
         assert incident_result is not None, "Debería haber incident_result"
@@ -157,12 +192,12 @@ class TestAgentFallback:
 
     def test_fallback_on_timeout(self):
         """Timeout simulado debe responder sin inventar."""
-        with patch("services.agent.tools.incidents.get_incident") as mock_get:
+        with patch("services.agent.tools.incidents.call_mcp_tool") as mock_call:
             import time
             def _slow(*args, **kwargs):
                 time.sleep(10)
-                return {}
-            mock_get.side_effect = _slow
+                return {"success": False, "error": "timeout", "message": "Timed out"}
+            mock_call.side_effect = _slow
 
             result = run_agent("¿Estado del ticket TRF-0000001?")
             incident_result = result.get("incident_result")
@@ -174,8 +209,8 @@ class TestAgentFallback:
 
     def test_fallback_on_service_error(self):
         """Error en tool debe responder sin inventar."""
-        with patch("services.agent.tools.incidents.get_incident") as mock_get:
-            mock_get.side_effect = RuntimeError("Service unavailable")
+        with patch("services.agent.tools.mcp_client.call_mcp_tool") as mock_call:
+            mock_call.side_effect = RuntimeError("Service unavailable")
 
             result = run_agent("¿Estado del ticket TRF-0000001?")
             incident_result = result.get("incident_result")

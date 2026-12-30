@@ -1,8 +1,12 @@
 """Agent tools for querying external services (incidents, inventory).
 
+HITO 29:
+  - incidents tools now use MCP Client (langchain-mcp-adapters) instead of direct TinyDB
+  - The MCP client connects to TrackFlow MCP Server via SSE and calls tools over protocol
+
 Each tool:
 - Has a typed input/output contract (Pydantic models)
-- Reads from real backend services (never simulated data)
+- HITO 29: incidents tools communicate via MCP Client (langchain-mcp-adapters)
 - Is read-only (only GET operations)
 - Has an explicit numeric timeout
 - Has a fallback path when the service is unavailable

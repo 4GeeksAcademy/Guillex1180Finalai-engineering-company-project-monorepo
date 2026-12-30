@@ -155,6 +155,73 @@ def count_incidents(
 
 
 # ---------------------------------------------------------------------------
+# Write operations (for MCP Server lifecycle management)
+# ---------------------------------------------------------------------------
+
+VALID_STATUSES = {"OPEN", "CLOSED", "DISCARDED"}
+VALID_CATEGORIES = {
+    "LOST_PARCEL", "DELAYED_DELIVERY", "WRONG_ADDRESS",
+    "RETURN_REQUEST", "DAMAGE",
+}
+
+
+def update_incident_status(incident_id: str, new_status: str) -> dict[str, Any]:
+    """Update the status of an incident. Returns the updated record.
+
+    Raises ``ValueError`` if the incident does not exist or the status is invalid.
+    """
+    new_status_upper = new_status.upper().strip()
+    if new_status_upper not in VALID_STATUSES:
+        raise ValueError(
+            f"Invalid status '{new_status}'. Must be one of: {', '.join(sorted(VALID_STATUSES))}"
+        )
+
+    with TinyDB(_tinydb_path()) as db:
+        table = db.table(_INCIDENTS_TABLE)
+        doc_ids = table.search(
+            lambda doc: doc.get("incident_id", "").upper() == incident_id.upper()
+        )
+        if not doc_ids:
+            raise ValueError(f"Incident {incident_id} not found.")
+
+        doc = doc_ids[0]
+        table.update({"status": new_status_upper}, doc_ids=doc_ids)
+        updated = dict(doc)
+        updated["status"] = new_status_upper
+        logger.info("Incident %s status updated to %s", incident_id, new_status_upper)
+        return updated
+
+
+def create_incident(record: dict[str, Any]) -> dict[str, Any]:
+    """Create a new incident record in the store.
+
+    Returns the newly created record with the assigned ``incident_id``.
+    """
+    with TinyDB(_tinydb_path()) as db:
+        table = db.table(_INCIDENTS_TABLE)
+
+        # Auto-generate a new incident ID
+        all_ids = [doc.get("incident_id", "") for doc in table]
+        existing_numbers = []
+        for iid in all_ids:
+            try:
+                num = int(iid.replace("TRF-", ""))
+                existing_numbers.append(num)
+            except (ValueError, AttributeError):
+                pass
+
+        next_num = max(existing_numbers) + 1 if existing_numbers else 1
+        new_id = f"TRF-{next_num:07d}"
+
+        new_record = {k: record.get(k, "") for k in KEYS}
+        new_record["incident_id"] = new_id
+
+        table.insert(new_record)
+        logger.info("Incident %s created", new_id)
+        return new_record
+
+
+# ---------------------------------------------------------------------------
 # Auto-seed on import (idempotent)
 # ---------------------------------------------------------------------------
 
